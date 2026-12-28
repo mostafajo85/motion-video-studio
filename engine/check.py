@@ -69,13 +69,17 @@ with sync_playwright() as pw:
     page.on("pageerror", lambda e: errors.append(f"script error: {e}"))
     page.on("requestfailed", lambda r: errors.append(f"file missing: {r.url.split('/')[-1]}"))
     page.goto((p / "scene.html").as_uri(), wait_until="load")
+    try:
+        page.evaluate("READY")
+    except Exception as e:
+        sys.exit("ERROR script error: " + str(e).split("\n")[0])
     fonts = page.evaluate("async () => { await Promise.all(['TitleFont','CaptionFont'].map(f => document.fonts.load('700 60px ' + f, 'سلام'))); return [...document.fonts].map(f => f.status); }")
     if fonts != ["loaded", "loaded"]:
         errors.append(f"fonts not loaded: {fonts}")
     if errors:
         print("\n".join("ERROR " + e for e in errors))
         sys.exit(1)
-    scenes = page.evaluate("SCENES.map(s => ({a: s.start, b: s.end, title: s.title, photo: !!s.photo}))")
+    scenes = page.evaluate("SCENES.map(s => ({a: s.start, b: s.end, title: s.title, photo: !!s.photo || !!s.words}))")
     if abs(scenes[0]["a"]) > 0.001:
         errors.append("the first scene must start at 0")
     drop = drop_time(p)
@@ -129,7 +133,7 @@ with sync_playwright() as pw:
             early = page.evaluate(JS)["box"]
             if not early or (early[2] - early[0]) * (early[3] - early[1]) < 200000:
                 errors.append(f"{name}: almost empty 0.9s after it starts, bring a big shape in earlier")
-            page.add_style_tag(content="#dust,#cap,#title,#bar,.floor{display:none!important}")
+            page.add_style_tag(content="#dust,#air,#grain,#cap,#title,#bar,.floor,.back,.tint,.aurora{display:none!important}")
             prev, still, worst, t = None, 0, 0, s["a"] + .3
             while t < s["b"] - .15:
                 page.evaluate(f"renderAt({t})")
@@ -141,15 +145,46 @@ with sync_playwright() as pw:
             page.evaluate("[...document.querySelectorAll('style')].pop().remove()")
             if worst > 1.3:
                 errors.append(f"{name}: the drawing stands still for {worst:.1f}s, keep it moving with the words")
+    strip = []  # the whole video, one picture a second
+    t = .4
+    while t < scenes[-1]["b"]:
+        page.evaluate(f"renderAt({t})")
+        strip.append(Image.open(io.BytesIO(page.screenshot(type="jpeg", quality=80))).convert("RGB").resize((189, 336)))
+        t += 1
     if scenes[-1]["b"] - scenes[-1]["a"] < 1.5:
         notes.append("last scene is very short")
     br.close()
+v, code = load(p / "video.json"), (p / "scenes.js").read_text(encoding="utf-8")
+hints = []
+enters = re.findall(r"enter:\s*'(\w+)'", code)
+for e in set(enters):
+    if len(scenes) > 4 and enters.count(e) > max(2, len(scenes) * .4):
+        hints.append(f"the transition '{e}' is used {enters.count(e)} times, vary it")
+photos = [s for s in scenes if s["photo"]]
+if photos and "fx:" not in code and not (v.get("look") or {}).get("fx"):
+    hints.append("nothing moves in the air: add fx that belong to the place (embers, dust, rays, fog, rain, snow, bokeh, petals, sparks)")
+if photos and "light:" not in code:
+    hints.append("no living light: put light on the lamp, window, screen or fire of the pictures")
+if "words: true" not in code:
+    hints.append("no big moment: give the most important sentence its own scene with words: true")
+if "video:" not in code and list((p / "assets" / "clips").glob("*.mp4")):
+    hints.append("assets/clips is there but no scene uses a clip")
+if not v.get("cover"):
+    hints.append("no cover: add cover to video.json")
+moves = re.findall(r"move:\s*'(\w+)'", code)
+if len(moves) > 3 and len(set(moves)) < 3:
+    hints.append("the camera always moves the same way, vary move")
+notes += ["DIRECTOR " + h for h in hints]
 cols = 4
 rows = -(-len(shots) // cols)
 sheet = Image.new("RGB", (cols * 380, rows * 672), "black")
 for i, im in enumerate(shots):
     sheet.paste(im.resize((372, 661)), (i % cols * 380 + 4, i // cols * 672 + 5))
 sheet.save(p / "check" / "sheet.jpg", quality=88)
+film = Image.new("RGB", (12 * 193, -(-len(strip) // 12) * 340), "black")
+for i, im in enumerate(strip):
+    film.paste(im, (i % 12 * 193 + 2, i // 12 * 340 + 2))
+film.save(p / "check" / "film.jpg", quality=86)
 print("\n".join(["ERROR " + e for e in dict.fromkeys(errors)] + ["NOTE  " + n for n in notes]) or "all scenes passed")
-print("look at", p / "check" / "sheet.jpg")
+print("look at", p / "check" / "sheet.jpg", "and", p / "check" / "film.jpg")
 sys.exit(1 if errors else 0)

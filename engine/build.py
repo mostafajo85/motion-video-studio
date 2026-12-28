@@ -1,8 +1,13 @@
-"""Builds scene.html. Usage: python3 engine/build.py <project_dir>"""
+"""Builds scene.html: one page that holds the whole video, with its pictures inside. Usage: python3 engine/build.py <project_dir>"""
+import base64
+import io
 import json
 import re
+import subprocess
 import sys
-from common import REPO, drop_time, load, project_dir
+import zlib
+from PIL import Image, ImageOps
+from common import FPS, REPO, drop_time, load, project_dir
 
 p = project_dir()
 eng = REPO / "engine"
@@ -38,12 +43,55 @@ scenes = (p / "scenes.js").read_text(encoding="utf-8")
 code = re.sub(r"/\*.*?\*/|(?<!:)//[^\n]*", "", scenes, flags=re.S)
 if "Math.random" in code or "setTimeout" in code or "requestAnimationFrame" in code:
     sys.exit("scenes.js must depend on time only: remove Math.random / timers")
+# the look: what the owner or the agent did not choose is picked from the text, so two videos do not share one template
+seed = zlib.crc32(" ".join(w["word"] for w in load(p / "timings.json")["words"]).encode()) % 100000
+LOOKS = {"title": ("top", "tag", "none"), "bar": ("none", "bottom", "top"), "drop": ("flash", "black", "iris", "shock"), "space": ("aurora", "grid", "plain")}
+look = dict(load(p / "video.json").get("look") or {})
+if not look:
+    print('NOTE no "look" in video.json: choosing one from the text. Choose title, bar, drop, space and fx that fit this content.')
+for n, (k, options) in enumerate(LOOKS.items()):
+    if look.setdefault(k, options[(seed >> n) % (2 if k in ("title", "space") else len(options))]) not in options:
+        sys.exit(f"look.{k} must be one of {options}")
+
+
+def inside(path, size, quality):
+    im = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
+    buf = io.BytesIO()
+    ImageOps.fit(im, size, Image.LANCZOS).save(buf, "JPEG", quality=quality)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+ids, tags = {}, []
+for i, name in enumerate(sorted(set(re.findall(r"(?:image|backdrop):\s*['\"]([^'\"]+)['\"]", code)))):
+    f, d = p / "assets" / "images" / name, p / "assets" / "depth" / (name.rsplit(".", 1)[0] + ".png")
+    if not f.exists():
+        sys.exit(f"picture not found: assets/images/{name}")
+    ids[name] = f"pic{i}"
+    tags.append(f'<img id="pic{i}" src="{inside(f, (1080, 1920), 93)}">')
+    if d.exists():
+        tags.append(f'<img id="pic{i}d" src="{inside(d, (270, 480), 95)}">')
+    else:
+        print(f"NOTE {name} has no depth: run engine/depth.py first, so the camera can move inside it")
+clips = {}
+for name in sorted(set(re.findall(r"video:\s*['\"]([^'\"]+)['\"]", code))):
+    src, d = p / "assets" / "clips" / name, p / "assets" / "clips" / (name.rsplit(".", 1)[0] + "-frames")
+    if not src.exists():
+        sys.exit(f"clip not found: assets/clips/{name}")
+    if not d.exists() or d.stat().st_mtime < src.stat().st_mtime:
+        d.mkdir(exist_ok=True)
+        for old in d.glob("*.jpg"):
+            old.unlink()
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-an", "-vf",
+                        f"fps={FPS},scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920", "-q:v", "3", str(d / "%05d.jpg")], check=True)
+    clips[name] = {"dir": f"assets/clips/{d.name}", "n": len(list(d.glob("*.jpg")))}
+beat = load(p / "assets" / "music.json") if (p / "assets" / "music.json").exists() else None
 (p / "scene.html").write_text(f"""<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>video</title><style>
 :root {{ {' '.join(f'--{k}: {v};' for k, v in colours.items())} }}
-{(eng / 'core.css').read_text(encoding='utf-8')}</style></head><body><div id="stage"><div id="scenes"></div><svg id="dust"></svg><div id="sweep"></div><div id="flash"></div>
-<div id="bar"><i></i></div><div id="title"><b></b><i></i></div><div id="cap"><div></div></div></div>
-<script>const T = {json.dumps(load(p / 'timings.json'), ensure_ascii=False)}, DROP = {json.dumps(drop_time(p))}, CAP = {json.dumps(cap, ensure_ascii=False)};
+{(eng / 'core.css').read_text(encoding='utf-8')}</style></head><body><div id="pics" style="display:none">{"".join(tags)}</div><div id="stage"><div id="scenes"></div><svg id="dust"></svg><canvas id="air" width="540" height="960"></canvas>
+<div id="ring"></div><div id="vig"></div><div id="leak"></div><div id="flash"></div><canvas id="grain" width="270" height="480"></canvas><div id="black"></div>
+<div id="bar"><i></i></div><div id="title"><b></b><i></i></div><div id="cap"><div></div></div><div id="cover"><div></div></div></div>
+<script>const T = {json.dumps(load(p / 'timings.json'), ensure_ascii=False)}, DROP = {json.dumps(drop_time(p))}, CAP = {json.dumps(cap, ensure_ascii=False)}, LOOK = {json.dumps(look)}, SEED = {seed}, IMAGES = {json.dumps(ids)}, CLIPSET = {json.dumps(clips)}, BEAT = {json.dumps(beat)};
 {(eng / 'core.js').read_text(encoding='utf-8')}
 {scenes}
-init(); renderAt(0);</script></body></html>""", encoding="utf-8")
-print("built", p / "scene.html", "drop at", drop_time(p))
+</script><script>window.READY = Promise.all([...document.querySelectorAll('#pics img')].map(i => i.decode())).then(() => {{ init(); return renderAt(0); }});</script></body></html>""", encoding="utf-8")
+print("built", p / "scene.html", "drop at", drop_time(p), "look", look)

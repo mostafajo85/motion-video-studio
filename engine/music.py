@@ -2,6 +2,7 @@
 The track is as long as the voice, its first strong bar lands on the drop, it grows towards the answer and ends with the video.
 The same seed gives the same track; without a seed the script text is the seed, so every video sounds different.
 Moods: inspiring, tech, story, playful, calm, news, luxury, oriental"""
+import json
 import random
 import shutil
 import subprocess
@@ -144,7 +145,7 @@ def compose(mood, seed, dur, drop):
     lines = [f"E {end:.3f}", f"C 0 {arp[0]} {arp[1]} -21 {r.choice([-.3, .3])} .5", f"C 1 {pad[0]} {pad[1]} -25 0 .7", f"C 2 {bass[0]} {bass[1]} -20 0 .05",
              f"C 3 {lead[0]} {lead[1]} -23 {r.choice([-.25, .25])} .8", f"C 9 128 {KITS[kit][0] if kit else 0} -20 0 .22"]
     lines += [f"N {c} {t:.4f} {d:.4f} {k} {v:.3f}" for c, t, d, k, v in notes]
-    return "\n".join(lines), dict(bpm=round(240 / bar, 1), key=root, scale={id(MAJ): "major", id(MIN): "minor", id(HIJ): "hijaz"}[id(scale)], arp=arp, pad=pad, lead=lead, drums=kit, bars=len(bars), peak=round(bars[min(peak, len(bars) - 1)], 1))
+    return "\n".join(lines), dict(bpm=round(240 / bar, 1), key=root, scale={id(MAJ): "major", id(MIN): "minor", id(HIJ): "hijaz"}[id(scale)], arp=arp, pad=pad, lead=lead, drums=kit, bars=len(bars), first=round(first % bar, 4), peak=round(bars[min(peak, len(bars) - 1)], 1))
 
 
 def main():
@@ -170,6 +171,7 @@ def main():
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(work / "mix.wav"), "-af",
                     f"highpass=f=35,volume={gain:.2f}dB,alimiter=limit=0.84:attack=4:release=80:level=disabled,afade=t=out:st={dur - 1.2:.2f}:d=1.6",
                     "-ar", "48000", "-b:a", "192k", str(p / "assets" / "music.mp3")], check=True)
+    (p / "assets" / "music.json").write_text(json.dumps({"beat": round(60 / info["bpm"], 5), "first": info["first"]}))  # so pictures can follow the beat
     shutil.rmtree(work)
     print(f"music: mood={mood} seed={seed}", " ".join(f"{k}={v}" for k, v in info.items()))
 

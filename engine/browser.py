@@ -29,7 +29,7 @@ def candidates():
 
 def works(p, exe=None):
     try:
-        b = p.chromium.launch(**({"executable_path": exe} if exe else {}))
+        b = p.chromium.launch(args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"], **({"executable_path": exe} if exe else {}))
         page = b.new_page()
         page.set_content("<canvas></canvas>")
         page.screenshot()

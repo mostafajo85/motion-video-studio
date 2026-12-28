@@ -15,6 +15,7 @@ def work(a):
         br = launch(pw)
         page = br.new_page(viewport={"width": W, "height": H})
         page.goto((p / "scene.html").as_uri(), wait_until="load")
+        page.evaluate("READY")
         page.evaluate("Promise.all(['TitleFont','CaptionFont'].map(f => document.fonts.load('700 60px ' + f, 'سلام')))")
         for f in frames:
             page.evaluate(f"renderAt({f / FPS:.5f})")
@@ -28,7 +29,7 @@ if __name__ == "__main__":
     p = project_dir()
     (p / "frames").mkdir(exist_ok=True)
     h = hashlib.sha256((p / "scene.html").read_bytes())
-    for im in sorted((p / "assets" / "images").glob("*")):
+    for im in sorted((p / "assets" / "clips").glob("*.*")):
         h.update(im.read_bytes())
     mark = p / "frames" / "source.txt"
     if not mark.exists() or mark.read_text() != h.hexdigest():
@@ -45,4 +46,16 @@ if __name__ == "__main__":
             for i, _ in enumerate(pool.imap_unordered(work, [(p, x) for x in parts]), 1):
                 print(f"part {i}/{len(parts)}  {time.time() - t0:.0f}s", flush=True)
     missing = [f for f in range(total) if not (p / "frames" / f"{f:05d}.jpg").exists()]
+    v = load(p / "video.json").get("cover")
+    if v:
+        with sync_playwright() as pw:
+            br = launch(pw)
+            page = br.new_page(viewport={"width": W, "height": H})
+            page.goto((p / "scene.html").as_uri(), wait_until="load")
+            page.evaluate("READY")
+            page.evaluate("document.fonts.load('900 60px TitleFont', 'سلام')")
+            page.evaluate("([t, x]) => renderCover(t, x)", [v["t"], v["text"]])
+            page.screenshot(path=str(p / "cover.jpg"), type="jpeg", quality=93)
+            br.close()
+        print("cover:", p / "cover.jpg")
     print("done" if not missing else f"MISSING {len(missing)} frames, run again")

@@ -1,7 +1,9 @@
 """Mixes voice, music and sound effects, then writes the video. Usage: python3 engine/mix.py <project_dir> [output_name]
 Effects come from video.json: {"sfx": [{"file": "whoosh.wav", "t": 1.2, "db": 0}]}. Music: assets/music.mp3, made by engine/music.py or supplied by the owner"""
+import random
 import subprocess
 import sys
+import zlib
 from common import FPS, REPO, drop_time, load, loudness, project_dir
 
 p = project_dir()
@@ -28,20 +30,24 @@ inputs = ["-i", str(voice)]
 gain = -16 - float(loudness(voice)["input_i"])
 f = [f"[0:a]aresample=48000,aformat=channel_layouts=stereo,highpass=f=75,volume={gain:.2f}dB,"
      f"dynaudnorm=f=300:g=11:p=0.6:m=2.8:t=0.02,"  # lifts whispered lines so they are not lost on a phone
-     f"acompressor=threshold=-20dB:ratio=2.5:attack=12:release=180:makeup=1.5dB,apad,atrim=0:{dur}[v]"]
+     f"acompressor=threshold=-20dB:ratio=2.5:attack=12:release=180:makeup=1.5dB,apad,atrim=0:{dur}[{'vo' if music.exists() else 'v'}]"]
 labels, n = ["[v]"], 1
+vary = random.Random(zlib.crc32(voice.read_bytes()))  # effects are tuned a little differently in every video
 if music.exists():
     inputs += ["-stream_loop", "-1", "-i", str(music)]
     f.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:{dur},volume={-34 - float(loudness(music)['input_i']):.2f}dB,"
              f"afade=t=in:d=1,afade=t=out:st={max(0, dur - 1.8):.2f}:d=1.8"
              # quiet under the hook, silent for a breath, then full from the drop
-             + (f",volume=0.5:enable='lt(t,{drop - .4:.3f})',volume=0:enable='between(t,{drop - .4:.3f},{drop:.3f})'" if drop else "") + "[m]")
+             + (f",volume=0.5:enable='lt(t,{drop - .4:.3f})',volume=0:enable='between(t,{drop - .4:.3f},{drop:.3f})'" if drop else "") + "[m0]")
+    # the music steps back while someone speaks and rises in the pauses
+    f.append("[vo]asplit=2[v][key];[m0]volume=4dB[m1];[m1][key]sidechaincompress=threshold=0.02:ratio=5:attack=40:release=420:makeup=1[m]")
     labels.append("[m]")
     n += 1
 for s in sfx:
     inputs += ["-i", str(REPO / "sfx" / s["file"])]
     ms = round(s["t"] * 1000)
-    f.append(f"[{n}:a]atrim=start={s.get('skip', 0):.3f},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,volume={s.get('db', 0) - 10}dB,adelay={ms}:all=1[x{n}]")
+    rate = 1 if s["file"] == "riser.wav" else s.get("rate") or vary.uniform(.9, 1.12)
+    f.append(f"[{n}:a]atrim=start={s.get('skip', 0):.3f},asetpts=PTS-STARTPTS,aresample=48000,asetrate={round(48000 * rate)},aresample=48000,aformat=channel_layouts=stereo,volume={s.get('db', 0) - 10}dB,adelay={ms}:all=1[x{n}]")
     labels.append(f"[x{n}]")
     n += 1
 f.append(f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0:duration=first,alimiter=limit=0.9:level=disabled[o]")

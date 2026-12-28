@@ -1,0 +1,24 @@
+{
+  "name_ar": "بسيط",
+  "look_ar": "عنصر واحد كبير في كل مشهد ومساحات بيضا ولون واحد. حركة قليلة ودقيقة.",
+  "image_look": "clean bright white studio (#F5F6F8), one cobalt blue (#1F5EFF) accent object, soft daylight, seamless white floor with gentle shadow",
+  "css": {
+    "bg": "245, 246, 248",
+    "bg2": "255, 255, 255",
+    "panel": "255, 255, 255",
+    "accent": "31, 94, 255",
+    "accent2": "31, 94, 255",
+    "text": "20, 23, 31",
+    "capbg": "20, 23, 31",
+    "captext": "255, 255, 255",
+    "oncolor": "255, 255, 255",
+    "radius": "22px",
+    "shadow": 0.12,
+    "glow": 0,
+    "titlesize": "74px",
+    "capsize": "62px",
+    "grid": 0.7,
+    "on1": "31, 94, 255",
+    "on2": "31, 94, 255"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name_ar": "تقني",
+  "look_ar": "شبكات رفيعة ونقط بيانات وواجهات بتتركب قدام المشاهد. حركة سريعة وناعمة.",
+  "image_look": "deep navy studio (#06122B), electric blue (#2F8CFF) and cyan (#7FD4FF) rim light, wet reflective floor, thin haze, floating light dust",
+  "css": {
+    "bg": "6, 18, 43",
+    "bg2": "15, 47, 104",
+    "panel": "16, 48, 95",
+    "accent": "47, 140, 255",
+    "accent2": "127, 212, 255",
+    "text": "244, 249, 255",
+    "capbg": "6, 18, 43",
+    "captext": "244, 249, 255",
+    "oncolor": "6, 18, 43",
+    "radius": "30px",
+    "shadow": 0.45,
+    "glow": 0.2,
+    "titlesize": "74px",
+    "capsize": "62px",
+    "grid": 1,
+    "on1": "127, 212, 255",
+    "on2": "47, 140, 255"
+  }
+}

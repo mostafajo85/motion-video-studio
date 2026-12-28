@@ -1,0 +1,39 @@
+/* Shared look. Colours come from styles/<Style>.json as CSS variables. */
+@font-face { font-family: TitleFont; src: url('assets/title.ttf'); font-weight: 100 900; }
+@font-face { font-family: CaptionFont; src: url('assets/caption.ttf'); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; padding: 0; letter-spacing: 0 !important; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: rgb(var(--bg)); }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; direction: rtl; color: rgb(var(--text));
+  font-family: CaptionFont, sans-serif; font-weight: 700; font-size: 46px;
+  background: radial-gradient(circle at 50% 34%, rgb(var(--bg2)) 0%, rgb(var(--bg)) 72%); }
+.scene { position: absolute; inset: 0; overflow: hidden; opacity: 0; }
+.scene > img.photo { position: absolute; inset: 0; width: 1080px; height: 1920px; object-fit: cover; transform-origin: 50% 38%; }
+.scene > .veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(var(--bg), .72) 0%, rgba(var(--bg), .08) 17%,
+  rgba(var(--bg), 0) 54%, rgba(var(--bg), .42) 72%, rgba(var(--bg), .28) 100%); }
+.floor line { opacity: var(--grid); }
+.floor { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+/* Drawing area: between the title and the captions. Fill it. */
+.art { position: absolute; left: 40px; top: 220px; width: 1000px; height: 970px; }
+.art svg { overflow: visible; display: block; }
+.art svg * { transform-box: fill-box; transform-origin: center; }
+.art svg text { font-family: CaptionFont; font-weight: 700; fill: rgb(var(--text)); }
+.panel { background: rgba(var(--panel), .88); border: 3px solid rgba(var(--accent2), .5); border-radius: var(--radius);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, var(--shadow)), 0 0 40px rgba(var(--accent), var(--glow)); }
+.big { font-family: TitleFont; font-weight: 800; line-height: 1.25; }
+.accent { color: rgb(var(--accent2)); }
+#dust { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+#bar { position: absolute; top: 36px; left: 56px; right: 56px; height: 6px; border-radius: 9px; background: rgba(var(--accent2), .22); overflow: hidden; }
+#bar i { display: block; height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, rgb(var(--accent)), rgb(var(--accent2))); }
+#title { position: absolute; top: 62px; left: 36px; right: 36px; text-align: center; }
+#title b { display: block; font-family: TitleFont; font-weight: 800; font-size: var(--titlesize); line-height: 1.3; white-space: nowrap;
+  text-shadow: 0 4px 26px rgba(var(--bg), .95); }
+#title i { display: block; height: 6px; width: 0; margin: 6px auto 0; border-radius: 9px;
+  background: linear-gradient(90deg, transparent, rgb(var(--accent2)), transparent); }
+/* Captions end exactly at y=1450, above the buttons of the apps. */
+#cap { position: absolute; left: 36px; right: 36px; bottom: 470px; display: flex; justify-content: center; }
+#cap div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px; max-width: 1008px; padding: 14px 26px 16px;
+  border-radius: calc(var(--radius) * .8); background: rgba(var(--capbg), .84); border: 2px solid rgba(var(--accent2), .32); }
+#cap span { font-size: var(--capsize); line-height: 1.24; padding: 2px 10px 4px; border-radius: 14px; white-space: nowrap; color: rgba(var(--captext), .72); }
+#cap span.done { color: rgb(var(--captext)); }
+#cap span.on { color: rgb(var(--oncolor)); background: linear-gradient(135deg, rgb(var(--on1)), rgb(var(--on2))); }
+#sweep { position: absolute; inset: 0; opacity: 0; background: linear-gradient(115deg, transparent 25%, rgba(var(--accent2), .4) 50%, transparent 75%); }

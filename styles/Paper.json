@@ -1,0 +1,24 @@
+{
+  "name_ar": "ورقي",
+  "look_ar": "قصاقيص ورق وطبقات وضل ناعم وخط متقطع. حركة زي الاستوب موشن بس ناعمة.",
+  "image_look": "handmade paper-cut diorama, warm cream paper (#F3E9D6), terracotta (#C4572E) and teal (#2F6F6A) paper layers, soft studio shadows, visible paper fibres, paper floor",
+  "css": {
+    "bg": "243, 233, 214",
+    "bg2": "251, 245, 233",
+    "panel": "255, 253, 246",
+    "accent": "196, 87, 46",
+    "accent2": "47, 111, 106",
+    "text": "43, 35, 32",
+    "capbg": "43, 35, 32",
+    "captext": "255, 248, 236",
+    "oncolor": "255, 248, 236",
+    "radius": "10px",
+    "shadow": 0.18,
+    "glow": 0,
+    "titlesize": "100px",
+    "capsize": "72px",
+    "grid": 0,
+    "on1": "196, 87, 46",
+    "on2": "196, 87, 46"
+  }
+}

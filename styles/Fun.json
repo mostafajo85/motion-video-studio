@@ -1,0 +1,24 @@
+{
+  "name_ar": "مرح",
+  "look_ar": "أشكال مدورة وكبيرة وبتنط، وألوان مبهجة. حركة مرنة وسريعة.",
+  "image_look": "vivid purple set (#2B1159), pink (#FF5C8A) and yellow (#FFD23F) soft lights, glossy toy-like floor, playful round shapes, confetti dust",
+  "css": {
+    "bg": "43, 17, 89",
+    "bg2": "90, 36, 168",
+    "panel": "67, 32, 138",
+    "accent": "255, 92, 138",
+    "accent2": "255, 210, 63",
+    "text": "255, 255, 255",
+    "capbg": "33, 11, 71",
+    "captext": "255, 255, 255",
+    "oncolor": "43, 17, 89",
+    "radius": "44px",
+    "shadow": 0.35,
+    "glow": 0.22,
+    "titlesize": "84px",
+    "capsize": "62px",
+    "grid": 0.5,
+    "on1": "255, 210, 63",
+    "on2": "255, 92, 138"
+  }
+}

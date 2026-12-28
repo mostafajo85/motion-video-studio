@@ -1,0 +1,24 @@
+{
+  "name_ar": "فخم",
+  "look_ar": "خطوط دهبي رفيعة وأشكال هندسية هادية ومساحات سودا. حركة بطيئة وواثقة.",
+  "image_look": "black marble studio (#0B0A0C), warm gold (#D4A24C) rim light, polished black floor reflections, slow drifting gold dust, soft shadows",
+  "css": {
+    "bg": "11, 10, 12",
+    "bg2": "42, 33, 24",
+    "panel": "27, 22, 17",
+    "accent": "185, 138, 58",
+    "accent2": "240, 208, 138",
+    "text": "251, 244, 228",
+    "capbg": "11, 10, 12",
+    "captext": "251, 244, 228",
+    "oncolor": "20, 15, 8",
+    "radius": "14px",
+    "shadow": 0.55,
+    "glow": 0.14,
+    "titlesize": "78px",
+    "capsize": "60px",
+    "grid": 0.6,
+    "on1": "240, 208, 138",
+    "on2": "185, 138, 58"
+  }
+}

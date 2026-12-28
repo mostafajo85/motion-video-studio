@@ -1,0 +1,21 @@
+"""Builds scene.html. Usage: python3 engine/build.py <project_dir>"""
+import json
+import sys
+from common import REPO, load, project_dir
+
+p = project_dir()
+eng = REPO / "engine"
+style = load(REPO / "styles" / (load(p / "video.json")["style"] + ".json"))
+colours = {**style["css"], **load(p / "video.json").get("css", {})}
+scenes = (p / "scenes.js").read_text(encoding="utf-8")
+if "Math.random" in scenes or "setTimeout" in scenes or "requestAnimationFrame" in scenes:
+    sys.exit("scenes.js must depend on time only: remove Math.random / timers")
+(p / "scene.html").write_text(f"""<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>video</title><style>
+:root {{ {' '.join(f'--{k}: {v};' for k, v in colours.items())} }}
+{(eng / 'core.css').read_text(encoding='utf-8')}</style></head><body><div id="stage"><div id="scenes"></div><svg id="dust"></svg><div id="sweep"></div>
+<div id="bar"><i></i></div><div id="title"><b></b><i></i></div><div id="cap"><div></div></div></div>
+<script>const T = {json.dumps(load(p / 'timings.json'), ensure_ascii=False)};
+{(eng / 'core.js').read_text(encoding='utf-8')}
+{scenes}
+init(); renderAt(0);</script></body></html>""", encoding="utf-8")
+print("built", p / "scene.html")

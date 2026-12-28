@@ -1,0 +1,7 @@
+__pycache__/
+projects/
+*.mp4
+*.wav
+!sfx/*.wav
+music.mp3
+.env

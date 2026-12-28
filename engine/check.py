@@ -1,0 +1,95 @@
+"""Test picture and automatic review of every scene. Usage: python3 engine/check.py <project_dir>
+Writes check/sheet.jpg. Exit code 1 when something must be fixed before the full render."""
+import io
+import re
+import sys
+from PIL import Image, ImageChops, ImageStat
+from playwright.sync_api import sync_playwright
+from common import H, W, launch, load, project_dir
+
+JS = """() => {
+  const out = {small: [], off: [], digits: [], box: null, tw: document.querySelector('#title b').scrollWidth - document.querySelector('#title b').clientWidth};
+  const s = SCENES.filter(q => q.el.style.visibility !== 'hidden').pop(), cap = document.querySelector('#cap div').getBoundingClientRect();
+  out.cap = Math.round(document.querySelector('#cap').getBoundingClientRect().bottom);
+  const seen = e => { for (; e && e.id !== 'stage'; e = e.parentElement) if (+getComputedStyle(e).opacity < .05) return false; return true; };
+  let b = [1e9, 1e9, -1e9, -1e9];
+  if (s.art) for (const e of s.art.querySelectorAll('*')) {
+    if (!seen(e) || e.closest('defs')) continue; const r = e.getBoundingClientRect(); if (r.width + r.height < 4) continue;
+    const own = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+    if (own) { const k = e.ownerSVGElement ? e.getScreenCTM().a : 1, fs = parseFloat(getComputedStyle(e).fontSize) * k, tx = e.textContent.trim();
+      if (fs < 41.5) out.small.push(tx + ' ' + Math.round(fs) + 'px');
+      if (r.left < 8 || r.right > 1072 || r.bottom > cap.top + 4 || r.top + fs * .35 < 190) out.off.push(tx);
+      if (/[0-9٠-٩%٪]/.test(tx)) out.digits.push(tx); }
+    b = [Math.min(b[0], r.left), Math.min(b[1], r.top), Math.max(b[2], r.right), Math.max(b[3], r.bottom)]; }
+  if (/[0-9٠-٩%٪]/.test(s.title)) out.digits.push(s.title);
+  if (b[2] > 0) out.box = b; return out; }"""
+
+p = project_dir()
+if not (p / "scene.html").exists():
+    sys.exit("Run build.py first")
+(p / "check").mkdir(exist_ok=True)
+errors, notes, shots = [], [], []
+with sync_playwright() as pw:
+    br = launch(pw)
+    page = br.new_page(viewport={"width": W, "height": H})
+    page.on("pageerror", lambda e: errors.append(f"script error: {e}"))
+    page.on("requestfailed", lambda r: errors.append(f"file missing: {r.url.split('/')[-1]}"))
+    page.goto((p / "scene.html").as_uri(), wait_until="load")
+    fonts = page.evaluate("async () => { await Promise.all(['TitleFont','CaptionFont'].map(f => document.fonts.load('700 60px ' + f, 'سلام'))); return [...document.fonts].map(f => f.status); }")
+    if fonts != ["loaded", "loaded"]:
+        errors.append(f"fonts not loaded: {fonts}")
+    if errors:
+        print("\n".join("ERROR " + e for e in errors))
+        sys.exit(1)
+    scenes = page.evaluate("SCENES.map(s => ({a: s.start, b: s.end, title: s.title, photo: !!s.photo}))")
+    if abs(scenes[0]["a"]) > 0.001:
+        errors.append("the first scene must start at 0")
+    for i, s in enumerate(scenes, 1):
+        name, d = f"scene {i} «{s['title']}»", s["b"] - s["a"]
+        if d <= 0:
+            errors.append(f"{name}: start times are not in order")
+            continue
+        if not 2 <= d <= 6:
+            notes.append(f"{name}: lasts {d:.1f}s, aim for 3 to 5")
+        page.evaluate(f"renderAt({s['a'] + d * .82})")
+        r = page.evaluate(JS)
+        shots.append(Image.open(io.BytesIO(page.screenshot(type="jpeg", quality=88))).convert("RGB"))
+        shots[-1].save(p / "check" / f"scene-{i:02d}.jpg", quality=88)
+        for key, msg in (("small", "text under 42px"), ("off", "text outside the drawing area")):
+            if r[key]:
+                errors.append(f"{name}: {msg}: {r[key]}")
+        if r["tw"] > 1:
+            errors.append(f"{name}: title too wide, shorten it")
+        if r["cap"] != 1450:
+            errors.append(f"{name}: captions end at {r['cap']}, not 1450")
+        if r["digits"]:
+            notes.append(f"{name}: numbers on screen {r['digits']} - each one must be in the script")
+        if not s["photo"]:
+            hgt = (r["box"][3] - r["box"][1]) if r["box"] else 0
+            wid = (r["box"][2] - r["box"][0]) if r["box"] else 0
+            if hgt < 700 or wid < 760:
+                errors.append(f"{name}: drawing is {wid:.0f}x{hgt:.0f}, make it fill at least 760x700")
+            page.add_style_tag(content="#dust,#cap,#title,#bar,.floor{display:none!important}")
+            prev, still, worst, t = None, 0, 0, s["a"] + .3
+            while t < s["b"] - .15:
+                page.evaluate(f"renderAt({t})")
+                im = Image.open(io.BytesIO(page.screenshot(type="jpeg", quality=80))).convert("L").resize((270, 480))
+                if prev is not None:
+                    still = still + .3 if ImageStat.Stat(ImageChops.difference(im, prev)).mean[0] < .10 else 0
+                    worst = max(worst, still)
+                prev, t = im, t + .3
+            page.evaluate("[...document.querySelectorAll('style')].pop().remove()")
+            if worst > 1.3:
+                errors.append(f"{name}: the drawing stands still for {worst:.1f}s, keep it moving with the words")
+    if scenes[-1]["b"] - scenes[-1]["a"] < 1.5:
+        notes.append("last scene is very short")
+    br.close()
+cols = 4
+rows = -(-len(shots) // cols)
+sheet = Image.new("RGB", (cols * 380, rows * 672), "black")
+for i, im in enumerate(shots):
+    sheet.paste(im.resize((372, 661)), (i % cols * 380 + 4, i // cols * 672 + 5))
+sheet.save(p / "check" / "sheet.jpg", quality=88)
+print("\n".join(["ERROR " + e for e in dict.fromkeys(errors)] + ["NOTE  " + n for n in notes]) or "all scenes passed")
+print("look at", p / "check" / "sheet.jpg")
+sys.exit(1 if errors else 0)

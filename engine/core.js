@@ -71,7 +71,7 @@ window.renderAt = t => {
     s.qa('[data-h]').forEach(l => { const q = ((+l.dataset.h + t * .55) % 9) / 9, y = 1180 + 740 * q * q; l.setAttribute('y1', y); l.setAttribute('y2', y); l.setAttribute('stroke-opacity', .06 + .26 * q); });
     if (s.draw) s.draw(lt, s, t);
   });
-  $('sweep').style.opacity = sweep; $('sweep').style.transform = `translateX(${E.mix(700, -700, E.at(t, now.start, .36))}px)`;
+  $('sweep').style.opacity = sweep; $('sweep').style.transform = `translateX(${E.mix(900, -900, E.at(t, now.start, .36))}px)`;
   const b = $('title').children, st = E.out(E.at(t, now.start, .36)); b[0].textContent = now.title; b[0].style.opacity = now === SCENES[0] ? 1 : st;
   b[0].style.transform = `translateY(${now === SCENES[0] ? 0 : -20 * (1 - st)}px)`; b[1].style.width = 340 * st + 'px';
   const ci = T.captions.findIndex((c, i) => t >= c.start - .08 && t < Math.min(c.end + .3, i + 1 < T.captions.length ? T.captions[i + 1].start - .08 : 1e9));

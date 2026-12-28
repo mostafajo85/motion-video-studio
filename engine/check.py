@@ -69,6 +69,10 @@ with sync_playwright() as pw:
             wid = (r["box"][2] - r["box"][0]) if r["box"] else 0
             if hgt < 700 or wid < 760:
                 errors.append(f"{name}: drawing is {wid:.0f}x{hgt:.0f}, make it fill at least 760x700")
+            page.evaluate(f"renderAt({s['a'] + .9})")
+            early = page.evaluate(JS)["box"]
+            if not early or (early[2] - early[0]) * (early[3] - early[1]) < 200000:
+                errors.append(f"{name}: almost empty 0.9s after it starts, bring a big shape in earlier")
             page.add_style_tag(content="#dust,#cap,#title,#bar,.floor{display:none!important}")
             prev, still, worst, t = None, 0, 0, s["a"] + .3
             while t < s["b"] - .15:

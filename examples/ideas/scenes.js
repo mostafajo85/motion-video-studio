@@ -33,12 +33,12 @@ window.SCENES = [
     html: svg(`${[0, 1, 2, 3, 4, 5].map(i => { const a = (i * 60 - 90) * Math.PI / 180; return `<path class="ln" pathLength="1" d="M500 485L${500 + 350 * Math.cos(a)} ${485 + 350 * Math.sin(a)}" stroke="${A}" stroke-width="10" fill="none"/>`; }).join('')}
       <g id="ch"><circle cx="500" cy="485" r="165" fill="${PANEL}" stroke="${B}" stroke-width="12"/>${play(500, 485, 130)}</g>${[0, 1, 2, 3, 4, 5].map(i => { const a = (i * 60 - 90) * Math.PI / 180; return person(500 + 390 * Math.cos(a), 485 + 385 * Math.sin(a), 88, i); }).join('')}`),
     draw(t, s) { E.show(s.q('#ch'), E.at(t, 0, .5), { s: .3 }); if (t > .5) E.put(s.q('#ch'), 0, 0, 1 + .06 * E.wave(t, .8)); const w = E.word('ومين') - s.start;
-      s.qa('.ln').forEach((l, i) => E.draw(l, E.out(E.at(t, w - .6 + i * .13, .4)))); s.qa('[data-p]').forEach((g, i) => { const k = E.at(t, w - .3 + i * .13, .4); E.show(g, k, { s: .2 }); if (k >= 1) E.put(g, 0, 0, E.focus(t, 6, .35) === i ? 1.2 : 1); }); } },
+      s.qa('.ln').forEach((l, i) => E.draw(l, E.out(E.at(t, w - .4 + i * .13, .4)))); s.qa('[data-p]').forEach((g, i) => { const k = E.at(t, .2 + i * .08, .4); E.show(g, k, { s: .2 }); g.style.opacity = k * E.mix(.3, 1, E.at(t, w + i * .13, .3)); if (k >= 1) E.put(g, 0, 0, t > w ? (E.focus(t - w, 6, .35) === i ? 1.2 : 1) : 1 + .05 * E.wave(t, .9, i)); }); } },
   { start: W('تاني'), title: '2. خمس مشاكل',
     html: svg([1, 2, 3, 4, 5].map(i => `<g class="b">${box(20, 10 + (i - 1) * 194, 960, 170, 40)}<circle cx="880" cy="${95 + (i - 1) * 194}" r="58" fill="${A}"/>${txt(880, 95 + (i - 1) * 194 + 26, 76, i)}
       <rect class="f" x="80" y="${70 + (i - 1) * 194}" width="690" height="50" rx="25" fill="${B}" opacity=".85" style="transform-origin:100% 50%"/></g>`).join('')),
-    draw(t, s) { const w = E.word('خمس') - s.start - .8; s.qa('.b').forEach((g, i) => { const k = E.at(t, w + i * .28, .45); E.show(g, k, { x: 240, y: 0 });
-        const on = t > w + 1.7 && E.focus(t - w - 1.7, 5, .5) === i; if (k >= 1) E.put(g, on ? -22 : 0, 0, on ? 1.03 : 1);
+    draw(t, s) { const w = E.word('خمس') - s.start - .8; s.qa('.b').forEach((g, i) => { const k = E.at(t, .1 + i * .13, .45); E.show(g, k, { x: 240, y: 0 }); if (k >= 1 && t < w) E.put(g, 10 * E.wave(t, .7, i * .9));
+        const on = t > w + 1.7 && E.focus(t - w - 1.7, 5, .5) === i; if (t >= w) E.put(g, on ? -22 : 0, 0, on ? 1.03 : 1);
         s.qa('.f')[i].style.transform = `scaleX(${E.out(E.at(t, w + .2 + i * .28, .7)) * [.95, .8, .65, .85, .55][i] * (1 + .05 * E.wave(t, .7, i))})`; }); } },
   { start: W('تالت'), title: '3. تلات أسئلة',
     html: svg(`<g id="p">${box(300, 20, 400, 250, 44)}<path d="M500 65l80 150H420z" fill="none" stroke="${B}" stroke-width="16" stroke-linejoin="round"/><path d="M500 115v45M500 185v4" stroke="${B}" stroke-width="16" stroke-linecap="round"/></g>

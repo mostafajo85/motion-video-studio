@@ -2,7 +2,7 @@
 
 python3 engine/voice_parts.py split <project_dir>   voice-script.txt -> voice-parts/01.txt, 02.txt ...
     The parts are spelled the way Egyptians say them (دلوقتي -> دلوأتي), because these voices read ق as in formal Arabic.
-    script.txt and the captions keep the normal spelling.
+    script.txt and the captions keep the normal spelling. Add --keep-qaf for Gemini voices, which already speak Egyptian.
 python3 engine/voice_parts.py join  <project_dir>   voice-parts/01.wav, 02.wav ... -> assets/voice.wav"""
 import re
 import statistics
@@ -44,14 +44,14 @@ def egyptian(word):
     return word.replace(core, out.replace("أا", "آ"))
 
 
-def split(p):
+def split(p, keep_qaf=False):
     said = (p / "voice-script.txt").read_text(encoding="utf-8").strip()
     plain = (p / "script.txt").read_text(encoding="utf-8").split()
     bare = re.sub(r"\[[^\]]*\]", " ", said).split()  # ق may already be written as a hamza
     if [w.translate(CHECK) for w in bare] != [w.translate(CHECK) for w in plain]:
         sys.exit("voice-script.txt must have exactly the words of script.txt, plus [tags]")
     parts = [x.strip() for x in re.split(r"(?=\[)", said) if x.strip()]
-    spoken = [" ".join(w if w.startswith("[") or w.endswith("]") else egyptian(w) for w in x.split()) for x in parts]
+    spoken = [" ".join(w if w.startswith("[") or w.endswith("]") or keep_qaf else egyptian(w) for w in x.split()) for x in parts]
     changed = {a: b for x, y in zip(parts, spoken) for a, b in zip(x.split(), y.split()) if a != b}
     left = sorted({w for x in spoken for w in x.split() if "ق" in w})
     parts = spoken
@@ -64,6 +64,8 @@ def split(p):
             print(f"NOTE part {i:02d} is very short, join it to its neighbour: {x}")
         (d / f"{i:02d}.txt").write_text(x, encoding="utf-8")
         print(f"{i:02d}: {x}")
+    if keep_qaf:
+        return
     print("said with a hamza:", ", ".join(f"{a} -> {b}" for a, b in changed.items()) or "none")
     print("still said with ق (edit the part if Egyptians do not say it):", "، ".join(left) or "none")
 
@@ -98,6 +100,10 @@ def join(p):
 
 
 if __name__ == "__main__":
+    keep = "--keep-qaf" in sys.argv
+    if keep:
+        sys.argv.remove("--keep-qaf")
     if len(sys.argv) != 3 or sys.argv[1] not in ("split", "join"):
         sys.exit(__doc__)
-    {"split": split, "join": join}[sys.argv[1]](Path(sys.argv[2]).resolve())
+    where = Path(sys.argv[2]).resolve()
+    split(where, keep) if sys.argv[1] == "split" else join(where)

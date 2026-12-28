@@ -1,4 +1,4 @@
-"""Voice-over with Gemini TTS. Usage: python3 engine/tts.py <project_dir> [voice]
+"""Voice-over with Gemini TTS. Usage: python3 engine/tts.py <project_dir> [voice] [--parts]
 Reads script.txt (or voice-script.txt, the same words with [tags]), writes assets/voice.wav. The key comes only from GEMINI_API_KEY."""
 import base64
 import json
@@ -35,18 +35,7 @@ def request(text, voice, style):
     raise RuntimeError("The reply has no audio")
 
 
-def main():
-    p = project_dir()
-    voice = sys.argv[2] if len(sys.argv) > 2 else "Charon"
-    text = (p / "script.txt").read_text(encoding="utf-8").strip()
-    acted = p / "voice-script.txt"  # the same words with performance tags such as [whispers]
-    if acted.exists():
-        said = acted.read_text(encoding="utf-8").strip()
-        if re.sub(r"\[[^\]]*\]", " ", said).split() != text.split():
-            sys.exit("voice-script.txt must have exactly the words of script.txt, plus [tags]")
-        text = said
-    sf = p / "voice-style.txt"
-    style = sf.read_text(encoding="utf-8").strip() if sf.exists() else DEFAULT_STYLE
+def speak(text, voice, style, out):
     for attempt in (1, 2):
         try:
             audio = request(text, voice, style)
@@ -60,14 +49,39 @@ def main():
     m = re.search(r"rate=(\d+)", audio.get("mimeType", ""))
     rate = int(m.group(1)) if m else 24000
     raw = base64.b64decode(audio["data"])
-    out = p / "assets" / "voice.wav"
-    (p / "timings.json").unlink(missing_ok=True)  # a new recording needs new timings
     with wave.open(str(out), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(rate)
         w.writeframes(raw)
-    print(f"{out} {len(raw) / 2 / rate:.2f}s voice={voice}")
+    print(f"{out} {len(raw) / 2 / rate:.2f}s voice={voice}", flush=True)
+
+
+def main():
+    parts = "--parts" in sys.argv
+    if parts:
+        sys.argv.remove("--parts")
+    p = project_dir()
+    voice = sys.argv[2] if len(sys.argv) > 2 else "Charon"
+    sf = p / "voice-style.txt"
+    style = sf.read_text(encoding="utf-8").strip() if sf.exists() else DEFAULT_STYLE
+    if parts:  # one request per performance tag, after: voice_parts.py split --keep-qaf
+        todo = [f for f in sorted((p / "voice-parts").glob("*.txt")) if not f.with_suffix(".wav").exists()]
+        for i, f in enumerate(todo):
+            if i:
+                time.sleep(21)  # stay under the free limit per minute
+            speak(f.read_text(encoding="utf-8").strip(), voice, style, f.with_suffix(".wav"))
+        print("now run: python3 engine/voice_parts.py join", p)
+        return
+    text = (p / "script.txt").read_text(encoding="utf-8").strip()
+    acted = p / "voice-script.txt"  # the same words with performance tags such as [whispers]
+    if acted.exists():
+        said = acted.read_text(encoding="utf-8").strip()
+        if re.sub(r"\[[^\]]*\]", " ", said).split() != text.split():
+            sys.exit("voice-script.txt must have exactly the words of script.txt, plus [tags]")
+        text = said
+    (p / "timings.json").unlink(missing_ok=True)  # a new recording needs new timings
+    speak(text, voice, style, p / "assets" / "voice.wav")
 
 
 if __name__ == "__main__":

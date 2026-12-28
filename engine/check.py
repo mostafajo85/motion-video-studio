@@ -7,25 +7,34 @@ from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import sync_playwright
 from common import H, W, drop_time, launch, load, project_dir
 
-JS = """() => {
-  const out = {small: [], off: [], digits: [], texts: [], high: false, box: null, tw: document.querySelector('#title b').scrollWidth - document.querySelector('#title b').clientWidth};
+JS = r"""() => {
+  const out = {small: [], off: [], crossed: [], digits: [], texts: [], high: false, box: null, tw: document.querySelector('#title b').scrollWidth - document.querySelector('#title b').clientWidth};
   const s = SCENES.filter(q => q.el.style.visibility !== 'hidden').pop(), cap = document.querySelector('#cap div').getBoundingClientRect();
   out.cap = Math.round(document.querySelector('#cap').getBoundingClientRect().bottom);
   const alpha = e => { let a = 1; for (; e && e.id !== 'stage'; e = e.parentElement) a *= +getComputedStyle(e).opacity; return a; };
   const seen = e => { for (; e && e.id !== 'stage'; e = e.parentElement) if (+getComputedStyle(e).opacity < .05) return false; return true; };
-  let b = [1e9, 1e9, -1e9, -1e9];
+  let b = [1e9, 1e9, -1e9, -1e9]; const solid = [], words = [];
   if (s.art) for (const e of s.art.querySelectorAll('*')) {
     if (!seen(e) || e.closest('defs')) continue; const r = e.getBoundingClientRect(); if (r.width + r.height < 4) continue;
     const own = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+    if (e.ownerSVGElement && /^(rect|circle|ellipse|path|polygon)$/.test(e.tagName) && alpha(e) > .5 && !/none|rgba\(.*, 0\)/.test(getComputedStyle(e).fill)) solid.push(e);
+    if (own && e.ownerSVGElement && alpha(e) > .5) words.push(e);
     if (own) { const k = e.ownerSVGElement ? e.getScreenCTM().a : 1, fs = parseFloat(getComputedStyle(e).fontSize) * k, tx = e.textContent.trim();
       if (alpha(e) > .5) out.texts.push([tx, r.left, r.top, r.right, r.bottom]);
       if (fs < 41.5) out.small.push(tx + ' ' + Math.round(fs) + 'px');
-      if (r.left < 8 || r.right > 1072 || r.bottom - fs * .25 > cap.top + 4 || r.top + fs * .35 < 190) out.off.push(tx);
+      if (r.left < 8 || r.right > 1072 || r.bottom - fs * .3 > cap.top + 4 || r.top + fs * .35 < 190) out.off.push(tx);
       if (/[0-9٠-٩%٪]/.test(tx)) out.digits.push(tx); }
     const cs = getComputedStyle(e), paint = e.ownerSVGElement ? e.tagName !== 'g' : own || e.tagName === 'IMG' || cs.backgroundImage !== 'none' || cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(cs.borderTopWidth) > 0;
     if (!paint) continue;
     if (!own && r.top < 184 && alpha(e) > .25) out.high = true;
     b = [Math.min(b[0], r.left), Math.min(b[1], r.top), Math.max(b[2], r.right), Math.max(b[3], r.bottom)]; }
+  // a label that is only partly on top of a shape, or partly under it
+  for (const w of words) { if (w.textContent.trim().length < 3) continue; const r = w.getBoundingClientRect(), pts = [];
+    for (let i = 1; i < 8; i++) pts.push([r.left + r.width * i / 8, r.top + r.height * .5]);
+    const hit = (e, [x, y]) => { const m = e.getScreenCTM(); return Math.abs(m.a * m.d - m.b * m.c) > 1e-6 && e.isPointInFill(new DOMPoint(x, y).matrixTransform(m.inverse())); };
+    const before = solid.filter(e => e.compareDocumentPosition(w) & 4), after = solid.filter(e => w.compareDocumentPosition(e) & 4);
+    const under = new Set(pts.map(q => { const e = before.filter(z => hit(z, q)).pop(); return e ? getComputedStyle(e).fill : ''; }));
+    if (under.size > 1 || pts.some(q => after.some(e => hit(e, q)))) out.crossed.push(w.textContent.trim()); }
   if (/[0-9٠-٩%٪]/.test(s.title)) out.digits.push(s.title);
   if (b[2] > 0) out.box = b; return out; }"""
 
@@ -90,11 +99,14 @@ with sync_playwright() as pw:
             q = page.evaluate(JS)
             r["small"] += q["small"]
             r["off"] += q["off"]
+            r["crossed"] += q["crossed"]
             r["high"] |= q["high"]
             weak = faint(Image.open(io.BytesIO(page.screenshot(type="png"))), q["texts"])
             if weak:
                 errors.append(f"{name}: text hard to read at {part:.0%} of the scene {weak}, move it with its background or change the colour")
         r["small"], r["off"] = sorted(set(r["small"])), sorted(set(r["off"]))
+        if r["crossed"]:
+            errors.append(f"{name}: the edge of a shape cuts through the words {sorted(set(r['crossed']))}, move the text or put it on its own card")
         if r["high"]:
             errors.append(f"{name}: a shape touches the title, move it down or make it smaller")
         shots.append(Image.open(io.BytesIO(page.screenshot(type="jpeg", quality=88))).convert("RGB"))

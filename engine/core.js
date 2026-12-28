@@ -40,6 +40,9 @@ const FLOOR = (() => { let s = ''; for (let i = -9; i <= 9; i++)
   return `<svg class="floor" viewBox="0 0 1080 1920"><defs><radialGradient id="hz"><stop offset="0" stop-color="rgb(var(--accent))" stop-opacity=".4"/>
   <stop offset="1" stop-color="rgb(var(--accent))" stop-opacity="0"/></radialGradient></defs><ellipse cx="540" cy="1200" rx="900" ry="300" fill="url(#hz)"/>${s}</svg>`; })();
 const DUST = [];
+// a camera move may never show the edge of the picture: scale up as much as the shift needs
+const cover = ([s0, x0, y0, s1, x1, y1]) => { const need = (x, y) => 1.004 + Math.max(Math.abs(x) / 540, y < 0 ? -y / 1190 : y / 729);
+  return [Math.max(s0, need(x0, y0)), x0, y0, Math.max(s1, need(x1, y1)), x1, y1]; };
 function init() {
   const root = $('scenes');
   SCENES.forEach((s, i) => {
@@ -116,7 +119,7 @@ window.renderAt = t => {
     s.el.style.opacity = E.out(k); const m = i % 3, e = 1 - E.out(k);
     s.el.style.transform = m === 0 ? `scale(${1 + .06 * e})` : m === 1 ? `translateY(${90 * e}px)` : `translateX(${-90 * e}px)`;
     const lt = t - s.start, dur = s.end - s.start, p = E.clamp(lt / dur);
-    if (s.photo) { const c = s.cam || [1.0, 0, 0, 1.08, 0, -14], h = i ? 0 : .05 * (1 - E.out(t / .7));
+    if (s.photo) { const c = cover(s.cam || [1.0, 0, 0, 1.08, 0, -14]), h = i ? 0 : .05 * (1 - E.out(t / .7));
       s.photo.style.transform = `translate(${E.mix(c[1], c[4], p)}px, ${E.mix(c[2], c[5], p)}px) scale(${E.mix(c[0], c[3], p) + h})`; }
     s.qa('[data-h]').forEach(l => { const q = ((+l.dataset.h + t * .55) % 9) / 9, y = 1180 + 740 * q * q; l.setAttribute('y1', y); l.setAttribute('y2', y); l.setAttribute('stroke-opacity', .06 + .26 * q); });
     if (s.draw) s.draw(lt, s, t);

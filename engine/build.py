@@ -8,6 +8,20 @@ p = project_dir()
 eng = REPO / "engine"
 style = load(REPO / "styles" / (load(p / "video.json")["style"] + ".json"))
 colours = {**style["css"], **load(p / "video.json").get("css", {})}
+def light(c):
+    v = [x / 255 for x in map(float, c.split(","))]
+    v = [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in v]
+    return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]
+
+
+def contrast(a, b):
+    x, y = sorted((light(colours[a]), light(colours[b])))
+    return (y + .05) / (x + .05)
+
+
+for a, b in (("text", "bg"), ("oncolor", "on1"), ("oncolor", "on2"), ("captext", "capbg")):
+    if contrast(a, b) < 4:
+        print(f"NOTE colours: {a} on {b} has contrast {contrast(a, b):.1f}, make it 4 or more so it can be read")
 cap = load(p / "video.json").get("captions") or {}
 if not cap:
     print('NOTE no "captions" in video.json: using one big word at a time. Choose the style that fits this content.')

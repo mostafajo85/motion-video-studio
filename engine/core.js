@@ -61,9 +61,11 @@ window.renderAt = t => {
   for (const [c, x, y, v, i] of DUST) { c.setAttribute('cx', x + 18 * Math.sin(t * .8 + i)); c.setAttribute('cy', ((y - t * v) % 1920 + 1920) % 1920); }
   let now = SCENES[0], sweep = 0;
   SCENES.forEach((s, i) => {
-    const F = .34, k = i ? E.at(t, s.start - .1, F) : 1, out = i + 1 < SCENES.length ? E.at(t, s.end - .1, F) : 0;
+    const F = .34, k = i && s.start !== DROP ? E.at(t, s.start - .1, F) : 1, out = i + 1 < SCENES.length && s.end !== DROP ? E.at(t, s.end - .1, F) : 0;
+    const cut = DROP !== null && (s.start === DROP || (i + 1 < SCENES.length && s.end === DROP && t >= DROP - .1)); // no cross-fade at the drop
+    if (cut && (s.start === DROP ? t < DROP : t >= DROP)) { s.el.style.visibility = 'hidden'; return; }
     const vis = k > 0 && out < 1; s.el.style.visibility = vis ? 'visible' : 'hidden';
-    if (t >= s.start) { now = s; if (i) sweep = Math.sin(E.at(t, s.start, .36) * Math.PI) * .7; }
+    if (t >= s.start) { now = s; if (i && s.start !== DROP) sweep = Math.sin(E.at(t, s.start, .36) * Math.PI) * .7; }
     if (!vis) return;
     s.el.style.opacity = E.out(k); const m = i % 3, e = 1 - E.out(k);
     s.el.style.transform = m === 0 ? `scale(${1 + .06 * e})` : m === 1 ? `translateY(${90 * e}px)` : `translateX(${-90 * e}px)`;
@@ -73,6 +75,11 @@ window.renderAt = t => {
     s.qa('[data-h]').forEach(l => { const q = ((+l.dataset.h + t * .55) % 9) / 9, y = 1180 + 740 * q * q; l.setAttribute('y1', y); l.setAttribute('y2', y); l.setAttribute('stroke-opacity', .06 + .26 * q); });
     if (s.draw) s.draw(lt, s, t);
   });
+  // hook -> video: the picture is pulled in while the riser climbs, then the drop hits
+  let zoom = 1, shake = 0, flash = 0;
+  if (DROP !== null) { const u = t - DROP, up = Math.pow(E.at(t, DROP - 1.5, 1.5), 3);
+    if (u < 0) { zoom = 1 + .13 * up; shake = 7 * up; } else { zoom = 1 + .2 * Math.exp(-u * 6.5); shake = 16 * Math.exp(-u * 8); flash = u < .6 ? .92 * Math.exp(-u * 8.5) : 0; } }
+  $('scenes').style.transform = `translate(${shake * Math.sin(t * 83)}px, ${shake * Math.cos(t * 97)}px) scale(${zoom})`; $('flash').style.opacity = flash;
   $('sweep').style.opacity = sweep; $('sweep').style.transform = `translateX(${E.mix(900, -900, E.at(t, now.start, .36))}px)`;
   const b = $('title').children, st = E.out(E.at(t, now.start, .36)); b[0].textContent = now.title; b[0].style.opacity = now === SCENES[0] ? 1 : st;
   b[0].style.transform = `translateY(${now === SCENES[0] ? 0 : -20 * (1 - st)}px)`; b[1].style.width = 340 * st + 'px';

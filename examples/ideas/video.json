@@ -3,16 +3,16 @@
   "sfx": [
     {"file": "whoosh-cinematic.wav", "t": 0.05},
     {"file": "typing.wav", "t": 3.3},
-    {"file": "whoosh.wav", "t": 9.3},
-    {"file": "impact.wav", "t": 12.4},
-    {"file": "ping.wav", "t": 17.7},
-    {"file": "ping.wav", "t": 22.25},
-    {"file": "ping.wav", "t": 27.76},
-    {"file": "pop.wav", "t": 30.4},
-    {"file": "click.wav", "t": 32.9},
-    {"file": "whoosh.wav", "t": 37.5},
-    {"file": "pop.wav", "t": 41.4},
-    {"file": "sparkle.wav", "t": 48.6},
-    {"file": "click.wav", "t": 51.75}
+    {"file": "whoosh.wav", "t": 9.6},
+    {"file": "impact.wav", "t": 12.7},
+    {"file": "ping.wav", "t": 18.0},
+    {"file": "ping.wav", "t": 22.55},
+    {"file": "ping.wav", "t": 28.06},
+    {"file": "pop.wav", "t": 30.7},
+    {"file": "click.wav", "t": 33.2},
+    {"file": "whoosh.wav", "t": 37.8},
+    {"file": "pop.wav", "t": 41.7},
+    {"file": "sparkle.wav", "t": 48.9},
+    {"file": "click.wav", "t": 52.05}
   ]
 }

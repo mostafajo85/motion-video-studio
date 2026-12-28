@@ -55,6 +55,7 @@ def main():
     rate = int(m.group(1)) if m else 24000
     raw = base64.b64decode(audio["data"])
     out = p / "assets" / "voice.wav"
+    (p / "timings.json").unlink(missing_ok=True)  # a new recording needs new timings
     with wave.open(str(out), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)

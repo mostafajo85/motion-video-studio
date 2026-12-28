@@ -38,3 +38,5 @@ html, body { width: 1080px; height: 1920px; overflow: hidden; background: rgb(va
 #cap span.on { color: rgb(var(--oncolor)); background: linear-gradient(135deg, rgb(var(--on1)), rgb(var(--on2))); }
 #sweep { position: absolute; left: -160px; top: -300px; width: 1400px; height: 2520px; opacity: 0;
   background: linear-gradient(100deg, transparent 32%, rgba(var(--accent2), .34) 50%, transparent 68%); }
+#scenes { position: absolute; inset: 0; transform-origin: 50% 36%; }
+#flash { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 36%, #fff 0%, rgba(255, 255, 255, .82) 45%, rgb(var(--accent2)) 130%); }

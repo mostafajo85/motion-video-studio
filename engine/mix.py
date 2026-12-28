@@ -2,12 +2,17 @@
 Effects come from video.json: {"sfx": [{"file": "whoosh.wav", "t": 1.2, "db": 0}]}. Music is optional: assets/music.mp3"""
 import subprocess
 import sys
-from common import FPS, REPO, load, loudness, project_dir
+from common import FPS, REPO, drop_time, load, loudness, project_dir
 
 p = project_dir()
 out = p / f"{sys.argv[2] if len(sys.argv) > 2 else 'video'}.mp4"
 dur, voice, music = load(p / "timings.json")["duration"], p / "assets" / "voice.wav", p / "assets" / "music.mp3"
-sfx = sorted(load(p / "video.json").get("sfx", []), key=lambda s: s["t"])
+sfx, drop = load(p / "video.json").get("sfx", []), drop_time(p)
+if drop:  # the lift out of the hook; other effects stay out of its way
+    length = 2.4
+    sfx = [s for s in sfx if s["file"] not in ("riser.wav", "drop.wav") and not drop - .7 < s["t"] < drop + .5]
+    sfx += [{"file": "riser.wav", "t": max(0, drop - length), "skip": max(0, length - drop), "db": 7}, {"file": "drop.wav", "t": drop, "db": 8}]
+sfx.sort(key=lambda s: s["t"])
 for s in sfx:
     if not (REPO / "sfx" / s["file"]).exists():
         sys.exit(f"unknown effect {s['file']}. Available: {', '.join(sorted(f.name for f in (REPO / 'sfx').glob('*.wav')))}")
@@ -27,13 +32,15 @@ labels, n = ["[v]"], 1
 if music.exists():
     inputs += ["-stream_loop", "-1", "-i", str(music)]
     f.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:{dur},volume={-34 - float(loudness(music)['input_i']):.2f}dB,"
-             f"afade=t=in:d=1,afade=t=out:st={max(0, dur - 1.8):.2f}:d=1.8[m]")
+             f"afade=t=in:d=1,afade=t=out:st={max(0, dur - 1.8):.2f}:d=1.8"
+             # quiet under the hook, silent for a breath, then full from the drop
+             + (f",volume=0.5:enable='lt(t,{drop - .4:.3f})',volume=0:enable='between(t,{drop - .4:.3f},{drop:.3f})'" if drop else "") + "[m]")
     labels.append("[m]")
     n += 1
 for s in sfx:
     inputs += ["-i", str(REPO / "sfx" / s["file"])]
     ms = round(s["t"] * 1000)
-    f.append(f"[{n}:a]aresample=48000,aformat=channel_layouts=stereo,volume={s.get('db', 0) - 10}dB,adelay={ms}:all=1[x{n}]")
+    f.append(f"[{n}:a]atrim=start={s.get('skip', 0):.3f},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,volume={s.get('db', 0) - 10}dB,adelay={ms}:all=1[x{n}]")
     labels.append(f"[x{n}]")
     n += 1
 f.append(f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0:duration=first,alimiter=limit=0.9:level=disabled[o]")
@@ -57,4 +64,4 @@ for attempt in range(3):
 black = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(out), "-vf", "blackdetect=d=0.2", "-an", "-f", "null", "-"],
                        capture_output=True, text=True).stderr.count("black_start")
 print(f"{out}\nduration={dur:.2f}s loudness={got['input_i']} LUFS peak={got['input_tp']} dBTP effects={len(sfx)} "
-      f"music={'yes' if music.exists() else 'no'} black_parts={black}")
+      f"drop={drop} music={'yes' if music.exists() else 'no'} black_parts={black}")

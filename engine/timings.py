@@ -1,9 +1,14 @@
 """Word and caption timing from the pauses in the voice. Usage: python3 engine/timings.py <project_dir>
 Reads script.txt and assets/voice.wav, writes timings.json and prints the sentences with their times."""
+import hashlib
 import json
 import re
+import shutil
 import subprocess
-from common import loudness, project_dir
+import wave
+from common import drop_time, load, loudness, project_dir
+
+BREATH = 0.8  # seconds of air after the hook, so the riser and the drop can be heard
 
 STOP = "،.؟!:؛,?;"
 # Words that lean on the next word, so a pause rarely falls right after them.
@@ -104,16 +109,49 @@ def captions(ws):
     return out[::-1]
 
 
-def main():
+def digest(wav):
+    return hashlib.sha256(wav.read_bytes()).hexdigest()
+
+
+def breathe(p, wav):
+    """Widens the pause after the hook. The untouched recording stays in voice-original.wav."""
+    ws = load(p / "timings.json")["words"]
+    d = drop_time(p)
+    if d is None or load(p / "video.json").get("drop", "auto") != "auto":
+        return False
+    i = next(k for k, w in enumerate(ws) if w["start"] > d)
+    a, b = ws[i - 1]["end"], ws[i]["start"]
+    if b - a >= BREATH - .02 or b - a < .12:
+        return False
+    with wave.open(str(wav), "rb") as r:
+        q, raw = r.getparams(), r.readframes(r.getnframes())
+    size = q.sampwidth * q.nchannels
+    cut = int((a * .3 + b * .7) * q.framerate) * size
+    with wave.open(str(wav), "wb") as w:
+        w.setparams(q)
+        w.writeframes(raw[:cut] + bytes(int((BREATH - (b - a)) * q.framerate) * size) + raw[cut:])
+    return True
+
+
+def main(first=True):
     p = project_dir()
     wav = p / "assets" / "voice.wav"
+    keep = p / "assets" / "voice-original.wav"
+    if first:
+        old = load(p / "timings.json").get("breath") if (p / "timings.json").exists() else None
+        if keep.exists() and old and old == digest(wav):
+            shutil.copy(keep, wav)  # a second run starts again from the untouched recording
+        else:
+            shutil.copy(wav, keep)
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                                 str(wav)], capture_output=True, text=True, check=True).stdout)
     words = (p / "script.txt").read_text(encoding="utf-8").split()
     ws = align(words, speech_segments(wav, dur, float(loudness(wav)["input_i"])))
     caps = captions(ws)
-    (p / "timings.json").write_text(json.dumps({"duration": round(dur, 3), "words": ws, "captions": caps},
+    (p / "timings.json").write_text(json.dumps({"duration": round(dur, 3), "words": ws, "captions": caps, "breath": "" if first else digest(wav)},
                                                ensure_ascii=False, indent=1), encoding="utf-8")
+    if first and (p / "video.json").exists() and breathe(p, wav):
+        return main(first=False)
     print(f"duration={dur:.2f}s words={len(ws)} captions={len(caps)}")
     for c in caps:
         print(f"{c['start']:6.2f} {c['end']:6.2f}  {' '.join(w['word'] for w in c['words'])}")

@@ -45,6 +45,15 @@ er = np.zeros(int(.62 * SR))
 for i0, f in ((0, 233.1), (.2, 174.6)):
     c = tone(.36, f, 7, ((1, 1), (2, .4), (3, .25))) * env(int(.36 * SR), .006, .1); i = int(i0 * SR); er[i:i + len(c)] += c[:len(er) - i]
 S['error'] = er
+# riser + drop: the lift out of the hook and the hit that opens the video
+d = 2.4; n = int(d * SR); t = T(d); p = t / d
+tr = 1 - .55 * p * (.5 + .5 * np.cos(2 * np.pi * np.cumsum(4 + 22 * p ** 2) / SR))  # pulses that speed up
+tones = sum(a * sweep(d, f, f * 6.7) for f, a in ((98, 1), (98.9, .8), (196.6, .45), (294, .25)))
+S['riser'] = (.36 * tones * tr + 1.5 * band(n, 260, 7800, .5) * tr + .35 * sweep(d, 700, 5200) * p) * (p ** 2.4) * np.minimum(1, (d - t) / .012)
+d = 2.6; n = int(d * SR); t = T(d)
+boom = np.sin(2 * np.pi * np.cumsum(36 + 120 * np.exp(-t * 16)) / SR) * np.exp(-t * 2.3)
+crack = band(n, 2600, 500, .8) * np.exp(-t * 20); air = band(n, 5200, 900, .7) * np.exp(-t * 2.6)
+S['drop'] = np.tanh(1.7 * boom) + .9 * crack + .30 * air + .12 * tone(d, 98, 2.2, ((1, 1), (2, .5), (3, .3)))
 out = sys.argv[1] if len(sys.argv) > 1 else 'sfx'; os.makedirs(out, exist_ok=True)
 for k, x in S.items():
     x = x - x.mean(); x[-240:] *= np.linspace(1, 0, 240); x = x / np.abs(x).max() * .7

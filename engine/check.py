@@ -5,7 +5,7 @@ import re
 import sys
 from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import sync_playwright
-from common import H, W, launch, load, project_dir
+from common import H, W, drop_time, launch, load, project_dir
 
 JS = """() => {
   const out = {small: [], off: [], digits: [], texts: [], high: false, box: null, tw: document.querySelector('#title b').scrollWidth - document.querySelector('#title b').clientWidth};
@@ -69,6 +69,13 @@ with sync_playwright() as pw:
     scenes = page.evaluate("SCENES.map(s => ({a: s.start, b: s.end, title: s.title, photo: !!s.photo}))")
     if abs(scenes[0]["a"]) > 0.001:
         errors.append("the first scene must start at 0")
+    drop = drop_time(p)
+    if drop is None:
+        notes.append("no drop after the hook")
+    elif not any(abs(s["a"] - drop) < .02 for s in scenes):
+        errors.append(f"no scene starts at the drop ({drop}s): use start: DROP for the scene right after the hook")
+    elif not 1.5 <= drop <= 7:
+        notes.append(f"the hook ends at {drop}s, aim for 2 to 5")
     for i, s in enumerate(scenes, 1):
         name, d = f"scene {i} «{s['title']}»", s["b"] - s["a"]
         if d <= 0:

@@ -15,7 +15,7 @@ window.SCENES = [
     draw(t, s) { E.show(s.q('#pg'), E.at(t, 0, .6), { y: 160 }); s.q('#cur').style.opacity = E.wave(t, 1.6) > 0 ? 1 : .1;
       const q = E.at(t, 1.2, .6); s.qa('.ln').forEach((l, i) => l.style.opacity = .5 * (1 - E.at(t, .8 + i * .12, .3)));
       E.show(s.q('#qm'), q, { y: 200, s: .3 }); if (q >= 1) E.put(s.q('#qm'), 0, 14 * E.wave(t, .7), 1, 6 * E.wave(t, .45)); } },
-  { start: W('وده'), title: 'مستنيين الإلهام',
+  { start: DROP, title: 'مستنيين الإلهام',
     html: svg(`<circle cx="500" cy="485" r="430" fill="${PANEL}" stroke="${B}" stroke-width="10"/><circle id="arc" cx="500" cy="485" r="380" pathLength="1" fill="none" stroke="${A}" stroke-width="34" stroke-linecap="round"/>
       ${[...Array(12)].map((_, i) => `<rect x="490" y="150" width="20" height="${i % 3 ? 34 : 64}" rx="10" fill="${X}" style="transform-box:view-box;transform-origin:500px 485px;transform:rotate(${i * 30}deg)"/>`).join('')}
       <rect id="h" x="484" y="290" width="32" height="215" rx="16" fill="${X}"/><rect id="m" x="489" y="190" width="22" height="315" rx="11" fill="${B}"/><circle cx="500" cy="485" r="34" fill="${A}"/>`),

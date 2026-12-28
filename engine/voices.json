@@ -1,0 +1,122 @@
+{
+ "Zephyr": {
+  "gender": "female",
+  "tone": "Bright"
+ },
+ "Puck": {
+  "gender": "male",
+  "tone": "Upbeat"
+ },
+ "Charon": {
+  "gender": "male",
+  "tone": "Informative"
+ },
+ "Kore": {
+  "gender": "female",
+  "tone": "Firm"
+ },
+ "Fenrir": {
+  "gender": "male",
+  "tone": "Excitable"
+ },
+ "Leda": {
+  "gender": "female",
+  "tone": "Youthful"
+ },
+ "Orus": {
+  "gender": "male",
+  "tone": "Firm"
+ },
+ "Aoede": {
+  "gender": "female",
+  "tone": "Breezy"
+ },
+ "Callirrhoe": {
+  "gender": "female",
+  "tone": "Easy-going"
+ },
+ "Autonoe": {
+  "gender": "female",
+  "tone": "Bright"
+ },
+ "Enceladus": {
+  "gender": "male",
+  "tone": "Breathy"
+ },
+ "Iapetus": {
+  "gender": "male",
+  "tone": "Clear"
+ },
+ "Umbriel": {
+  "gender": "male",
+  "tone": "Easy-going"
+ },
+ "Algieba": {
+  "gender": "male",
+  "tone": "Smooth"
+ },
+ "Despina": {
+  "gender": "female",
+  "tone": "Smooth"
+ },
+ "Erinome": {
+  "gender": "female",
+  "tone": "Clear"
+ },
+ "Algenib": {
+  "gender": "male",
+  "tone": "Gravelly"
+ },
+ "Rasalgethi": {
+  "gender": "male",
+  "tone": "Informative"
+ },
+ "Laomedeia": {
+  "gender": "female",
+  "tone": "Upbeat"
+ },
+ "Achernar": {
+  "gender": "female",
+  "tone": "Soft"
+ },
+ "Alnilam": {
+  "gender": "male",
+  "tone": "Firm"
+ },
+ "Schedar": {
+  "gender": "male",
+  "tone": "Even"
+ },
+ "Gacrux": {
+  "gender": "female",
+  "tone": "Mature"
+ },
+ "Pulcherrima": {
+  "gender": "female",
+  "tone": "Forward"
+ },
+ "Achird": {
+  "gender": "male",
+  "tone": "Friendly"
+ },
+ "Zubenelgenubi": {
+  "gender": "male",
+  "tone": "Casual"
+ },
+ "Vindemiatrix": {
+  "gender": "female",
+  "tone": "Gentle"
+ },
+ "Sadachbia": {
+  "gender": "male",
+  "tone": "Lively"
+ },
+ "Sadaltager": {
+  "gender": "male",
+  "tone": "Knowledgeable"
+ },
+ "Sulafat": {
+  "gender": "female",
+  "tone": "Warm"
+ }
+}

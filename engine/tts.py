@@ -9,7 +9,7 @@ import time
 import urllib.error
 import urllib.request
 import wave
-from common import project_dir
+from common import REPO, load, project_dir
 
 MODEL = "gemini-3.1-flash-tts-preview"
 URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent"
@@ -63,6 +63,9 @@ def main():
         sys.argv.remove("--parts")
     p = project_dir()
     voice = sys.argv[2] if len(sys.argv) > 2 else "Charon"
+    known = load(REPO / "engine" / "voices.json")
+    if voice not in known:
+        sys.exit("unknown voice. Choose: " + ", ".join(f"{k} ({v['gender']}, {v['tone']})" for k, v in known.items()))
     sf = p / "voice-style.txt"
     style = sf.read_text(encoding="utf-8").strip() if sf.exists() else DEFAULT_STYLE
     if parts:  # one request per performance tag, after: voice_parts.py split --keep-qaf

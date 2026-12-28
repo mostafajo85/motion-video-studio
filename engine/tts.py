@@ -1,5 +1,5 @@
 """Voice-over with Gemini TTS. Usage: python3 engine/tts.py <project_dir> [voice]
-Reads script.txt, writes assets/voice.wav. The key comes only from GEMINI_API_KEY."""
+Reads script.txt (or voice-script.txt, the same words with [tags]), writes assets/voice.wav. The key comes only from GEMINI_API_KEY."""
 import base64
 import json
 import os
@@ -39,6 +39,12 @@ def main():
     p = project_dir()
     voice = sys.argv[2] if len(sys.argv) > 2 else "Charon"
     text = (p / "script.txt").read_text(encoding="utf-8").strip()
+    acted = p / "voice-script.txt"  # the same words with performance tags such as [whispers]
+    if acted.exists():
+        said = acted.read_text(encoding="utf-8").strip()
+        if re.sub(r"\[[^\]]*\]", " ", said).split() != text.split():
+            sys.exit("voice-script.txt must have exactly the words of script.txt, plus [tags]")
+        text = said
     sf = p / "voice-style.txt"
     style = sf.read_text(encoding="utf-8").strip() if sf.exists() else DEFAULT_STYLE
     for attempt in (1, 2):

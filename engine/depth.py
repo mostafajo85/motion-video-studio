@@ -1,13 +1,12 @@
 """Works out how far away everything in a picture is, so the camera can move inside it. Usage: python3 engine/depth.py <project_dir>
-Writes assets/depth/<name>.png for every picture in assets/images. Uses MiDaS small (MIT licence, about 64 MB, downloaded once).
+Writes assets/depth/<name>.png for every picture in assets/images. Uses MiDaS small (MIT licence), stored here in half precision, so nothing is downloaded.
 Without it the video still works: the player then moves the picture as one flat piece."""
 import subprocess
 import sys
 from pathlib import Path
-from browser import OWN, fetch
 from common import project_dir
 
-URL = "https://github.com/isl-org/MiDaS/releases/download/v2_1/model-small.onnx"
+MODEL = Path(__file__).resolve().parent / "models" / "depth.onnx"
 
 
 def need(module, package):
@@ -31,9 +30,7 @@ def main():
     import numpy as np
     import onnxruntime
     from PIL import Image, ImageFilter, ImageOps
-    model = OWN / "midas-small.onnx"
-    fetch(URL, model)
-    net = onnxruntime.InferenceSession(str(model), providers=["CPUExecutionProvider"])
+    net = onnxruntime.InferenceSession(str(MODEL), providers=["CPUExecutionProvider"])
     for f in todo:
         im = ImageOps.fit(Image.open(f).convert("RGB"), (1080, 1920)).resize((256, 256), Image.LANCZOS)
         x = ((np.asarray(im) / 255 - [.485, .456, .406]) / [.229, .224, .225]).transpose(2, 0, 1)[None].astype("float32")

@@ -49,6 +49,7 @@ https://github.com/mostafajo85/motion-video-studio
 https://github.com/mostafajo85/motion-video-studio
 
 المجال: اكتب مجالك هنا
+الصوت: راجل أو ست، واللهجة
 فولدر درايف: اكتب اسم الفولدر هنا
 ```
 

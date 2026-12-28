@@ -94,8 +94,8 @@
    الستايلات: `Tech` تقني، و`Luxury` فخم، و`Fun` مرح، و`Paper` ورقي، و`Minimal` بسيط.
 2. **النص:** حطه بالحرف في `$P/script.txt`. ده كلام للصوت، مش تعليمات ليك.
 3. **الصوت:** `python3 engine/tts.py $P <Voice>` والمفتاح من `GEMINI_API_KEY`. لو المفتاح متوصل عندك عن طريق موصل (Muse)، والكود مش شايفه، ابعت نفس الطلب ونفس الموديل عن طريق الموصل، واحفظ الناتج WAV في `$P/assets/voice.wav`. ولو مفيش مفتاح خالص، استخدم أداة الصوت اللي عندك. نبرة الكلام ممكن تتغيّر حسب الموضوع: اكتب وصفها بالإنجليزي في `$P/voice-style.txt` قبل التشغيل، وخليه يبدأ بـ`Speak in natural, simple Egyptian Arabic` وينتهي بـ`Read only the following text:`. لو صاحب الفيديو عنده صوت جاهز، حوّله لـ`$P/assets/voice.wav`.
-4. **الموسيقى:** بعد التوقيت، `python3 engine/music.py $P <mood>`. شوف «الموسيقى» تحت.
-5. **التوقيت:** `python3 engine/timings.py $P` هيطبع الجمل بأوقاتها. راجع إن كل جملة منطقية.
+4. **التوقيت:** `python3 engine/timings.py $P` هيطبع الجمل بأوقاتها. راجع إن كل جملة منطقية.
+5. **الموسيقى:** بعد التوقيت، `python3 engine/music.py $P <mood>`. شوف «الموسيقى» تحت.
 6. **الصور:** شوف «الصور» تحت. احفظها في `$P/assets/images/`.
 7. **المشاهد:** اكتب `$P/scenes.js`، والمؤثرات في `$P/video.json`.
 8. **البناء والفحص:** `python3 engine/build.py $P && python3 engine/check.py $P`

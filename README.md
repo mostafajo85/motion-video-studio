@@ -57,6 +57,19 @@ https://github.com/mostafajo85/motion-video-studio
 
 كل مرة بيختار موضوع جديد، ويعمل الفيديو، ويحطه في فولدر برقم وتاريخ، ومعاه صورتين مصغرتين ونصوص النشر ليوتيوب وتيك توك وإنستجرام وفيسبوك، ويسجّله عشان ما يتكررش. لو المجال أخبار، بيرفع معاه المصادر. **هو مش بينشر:** إنت بتراجع وتنشر.
 
+### في أنتي جرافيتي: اعمل دي قبل الأوتوميشن
+
+المهام المجدولة ممكن تقف وتقول `Could not resolve host: github.com`، حتى لو المحادثات العادية شغالة. الحل مرة واحدة: Settings، وبعدها Environments، وبعدها Add secret، واملا الخانات كده:
+
+| الخانة | القيمة |
+|---|---|
+| Name | `X-Allow-Host` |
+| Secret value | `1` |
+| Allowed hosts | `github.com, pypi.org, files.pythonhosted.org, cdn.playwright.dev` |
+| Auth format | Custom header (مش Bearer)، واسمه `X-Allow-Host` |
+
+ده secret لوحده. **ما تضيفش المواقع دي على secret مفتاح Gemini**، عشان مفتاحك ما يتبعتش ليها.
+
 ## محتاج إيه
 
 - مفتاح Gemini API للصوت، متسجل في Network Secrets في أنتي جرافيتي، واسم المتغير `GEMINI_API_KEY`. **ما تكتبوش في المحادثة أو في أي ملف.** أو استخدم تسجيل بصوتك.

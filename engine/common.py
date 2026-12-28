@@ -1,9 +1,9 @@
 import json
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
+from browser import launch  # noqa: F401
 
 FPS = 30
 W, H = 1080, 1920
@@ -21,17 +21,6 @@ def project_dir():
 
 def load(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
-
-
-def launch(p):
-    try:
-        return p.chromium.launch()
-    except Exception:
-        for name in ("google-chrome", "chromium", "chromium-browser"):
-            exe = shutil.which(name)
-            if exe:
-                return p.chromium.launch(executable_path=exe)
-        raise
 
 
 def loudness(path, i=-14.0, tp=-1.5):

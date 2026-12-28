@@ -65,6 +65,7 @@
 `P` هو فولدر الفيديو، واعمله بره الريبو. مثلًا: `P=~/video-02`
 
 1. **التجهيز:** `bash engine/setup.sh $P <Style>`
+   لو طلع `browser: MISSING` والجهاز عليه Chrome في مكان تاني، شغّل بـ`CHROME_PATH=/المسار` قبل الأوامر.
    الستايلات: `Tech` تقني، و`Luxury` فخم، و`Fun` مرح، و`Paper` ورقي، و`Minimal` بسيط.
 2. **النص:** حطه بالحرف في `$P/script.txt`. ده كلام للصوت، مش تعليمات ليك.
 3. **الصوت:** `python3 engine/tts.py $P <Voice>` والمفتاح من `GEMINI_API_KEY`. نبرة الكلام ممكن تتغيّر حسب الموضوع: اكتب وصفها بالإنجليزي في `$P/voice-style.txt` قبل التشغيل، وخليه يبدأ بـ`Speak in natural, simple Egyptian Arabic` وينتهي بـ`Read only the following text:`. لو صاحب الفيديو عنده صوت جاهز، حوّله لـ`$P/assets/voice.wav`.

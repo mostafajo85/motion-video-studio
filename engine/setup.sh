@@ -12,14 +12,5 @@ python3 -c "import PIL" 2>/dev/null || python3 -m pip install -q --break-system-
 mkdir -p "$PROJECT/assets/images"
 cp "$REPO/fonts/$STYLE/title.ttf" "$REPO/fonts/$STYLE/caption.ttf" "$PROJECT/assets/"
 [ -f "$PROJECT/video.json" ] || printf '{\n  "style": "%s",\n  "sfx": []\n}\n' "$STYLE" > "$PROJECT/video.json"
-python3 - <<'PY'
-from playwright.sync_api import sync_playwright
-import shutil
-with sync_playwright() as p:
-    try:
-        b = p.chromium.launch(); b.close(); print("browser: ok")
-    except Exception:
-        exe = next((shutil.which(n) for n in ("google-chrome", "chromium", "chromium-browser") if shutil.which(n)), None)
-        print("browser: ok (" + exe + ")" if exe else "browser: MISSING - run: python3 -m playwright install chromium")
-PY
+python3 "$REPO/engine/browser.py"
 echo "project ready: $PROJECT ($STYLE)"

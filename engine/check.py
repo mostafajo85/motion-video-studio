@@ -8,23 +8,46 @@ from playwright.sync_api import sync_playwright
 from common import H, W, launch, load, project_dir
 
 JS = """() => {
-  const out = {small: [], off: [], digits: [], box: null, tw: document.querySelector('#title b').scrollWidth - document.querySelector('#title b').clientWidth};
+  const out = {small: [], off: [], digits: [], texts: [], high: false, box: null, tw: document.querySelector('#title b').scrollWidth - document.querySelector('#title b').clientWidth};
   const s = SCENES.filter(q => q.el.style.visibility !== 'hidden').pop(), cap = document.querySelector('#cap div').getBoundingClientRect();
   out.cap = Math.round(document.querySelector('#cap').getBoundingClientRect().bottom);
+  const alpha = e => { let a = 1; for (; e && e.id !== 'stage'; e = e.parentElement) a *= +getComputedStyle(e).opacity; return a; };
   const seen = e => { for (; e && e.id !== 'stage'; e = e.parentElement) if (+getComputedStyle(e).opacity < .05) return false; return true; };
   let b = [1e9, 1e9, -1e9, -1e9];
   if (s.art) for (const e of s.art.querySelectorAll('*')) {
     if (!seen(e) || e.closest('defs')) continue; const r = e.getBoundingClientRect(); if (r.width + r.height < 4) continue;
     const own = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
     if (own) { const k = e.ownerSVGElement ? e.getScreenCTM().a : 1, fs = parseFloat(getComputedStyle(e).fontSize) * k, tx = e.textContent.trim();
+      if (alpha(e) > .5) out.texts.push([tx, r.left, r.top, r.right, r.bottom]);
       if (fs < 41.5) out.small.push(tx + ' ' + Math.round(fs) + 'px');
       if (r.left < 8 || r.right > 1072 || r.bottom > cap.top + 4 || r.top + fs * .35 < 190) out.off.push(tx);
       if (/[0-9٠-٩%٪]/.test(tx)) out.digits.push(tx); }
     const cs = getComputedStyle(e), paint = e.ownerSVGElement ? e.tagName !== 'g' : own || e.tagName === 'IMG' || cs.backgroundImage !== 'none' || cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(cs.borderTopWidth) > 0;
     if (!paint) continue;
+    if (!own && r.top < 184 && alpha(e) > .25) out.high = true;
     b = [Math.min(b[0], r.left), Math.min(b[1], r.top), Math.max(b[2], r.right), Math.max(b[3], r.bottom)]; }
   if (/[0-9٠-٩%٪]/.test(s.title)) out.digits.push(s.title);
   if (b[2] > 0) out.box = b; return out; }"""
+
+def faint(img, texts):
+    """Texts whose letters do not stand out from what is behind them."""
+    out = []
+    for tx, x0, y0, x1, y1 in texts:
+        x0, y0, x1, y1 = max(0, int(x0)), max(0, int(y0)), min(W, int(x1)), min(H, int(y1))
+        if x1 - x0 < 10 or y1 - y0 < 10:
+            continue
+        h = img.crop((x0, y0, x1, y1)).convert("L").histogram()
+        n, acc, lo, hi = sum(h), 0, None, None
+        for v, c in enumerate(h):
+            acc += c
+            if lo is None and acc >= n * .04:
+                lo = v
+            if hi is None and acc >= n * .96:
+                hi = v
+        if hi - lo < 60:
+            out.append(tx)
+    return out
+
 
 p = project_dir()
 if not (p / "scene.html").exists():
@@ -55,6 +78,18 @@ with sync_playwright() as pw:
             notes.append(f"{name}: lasts {d:.1f}s, aim for 3 to 5")
         page.evaluate(f"renderAt({s['a'] + d * .82})")
         r = page.evaluate(JS)
+        for part in (.3, .55, .82):  # the same rules must hold while things move
+            page.evaluate(f"renderAt({s['a'] + d * part})")
+            q = page.evaluate(JS)
+            r["small"] += q["small"]
+            r["off"] += q["off"]
+            r["high"] |= q["high"]
+            weak = faint(Image.open(io.BytesIO(page.screenshot(type="png"))), q["texts"])
+            if weak:
+                errors.append(f"{name}: text hard to read at {part:.0%} of the scene {weak}, move it with its background or change the colour")
+        r["small"], r["off"] = sorted(set(r["small"])), sorted(set(r["off"]))
+        if r["high"]:
+            errors.append(f"{name}: a shape touches the title, move it down or make it smaller")
         shots.append(Image.open(io.BytesIO(page.screenshot(type="jpeg", quality=88))).convert("RGB"))
         shots[-1].save(p / "check" / f"scene-{i:02d}.jpg", quality=88)
         for key, msg in (("small", "text under 42px"), ("off", "text outside the drawing area")):

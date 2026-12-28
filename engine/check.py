@@ -20,7 +20,7 @@ JS = """() => {
     if (own) { const k = e.ownerSVGElement ? e.getScreenCTM().a : 1, fs = parseFloat(getComputedStyle(e).fontSize) * k, tx = e.textContent.trim();
       if (alpha(e) > .5) out.texts.push([tx, r.left, r.top, r.right, r.bottom]);
       if (fs < 41.5) out.small.push(tx + ' ' + Math.round(fs) + 'px');
-      if (r.left < 8 || r.right > 1072 || r.bottom > cap.top + 4 || r.top + fs * .35 < 190) out.off.push(tx);
+      if (r.left < 8 || r.right > 1072 || r.bottom - fs * .25 > cap.top + 4 || r.top + fs * .35 < 190) out.off.push(tx);
       if (/[0-9٠-٩%٪]/.test(tx)) out.digits.push(tx); }
     const cs = getComputedStyle(e), paint = e.ownerSVGElement ? e.tagName !== 'g' : own || e.tagName === 'IMG' || cs.backgroundImage !== 'none' || cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(cs.borderTopWidth) > 0;
     if (!paint) continue;

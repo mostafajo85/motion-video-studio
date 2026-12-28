@@ -1,5 +1,6 @@
 {
   "style": "Tech",
+  "captions": { "style": "build", "hook": "word", "move": "pop" },
   "sfx": [
     {"file": "whoosh-cinematic.wav", "t": 0.05},
     {"file": "typing.wav", "t": 3.3},

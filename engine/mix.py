@@ -1,5 +1,5 @@
 """Mixes voice, music and sound effects, then writes the video. Usage: python3 engine/mix.py <project_dir> [output_name]
-Effects come from video.json: {"sfx": [{"file": "whoosh.wav", "t": 1.2, "db": 0}]}. Music is optional: assets/music.mp3"""
+Effects come from video.json: {"sfx": [{"file": "whoosh.wav", "t": 1.2, "db": 0}]}. Music: assets/music.mp3, made by engine/music.py or supplied by the owner"""
 import subprocess
 import sys
 from common import FPS, REPO, drop_time, load, loudness, project_dir

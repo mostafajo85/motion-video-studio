@@ -55,9 +55,9 @@ const GL = (() => {
   g.attachShader(pr, sh(g.FRAGMENT_SHADER, `precision highp float; varying vec2 v; uniform sampler2D img, dep; uniform vec4 cam; uniform vec3 par; uniform float dark, hasDepth;
     uniform vec4 lp[4]; uniform vec4 lc[4];
     void main(){ vec2 c = vec2(.5, .42), u = c + (v - c) / cam.x - cam.yz, q = u; float d = .5;
-      if (hasDepth > .5) for (int i = 0; i < 3; i++) { d = texture2D(dep, q).r; q = u - par.xy * (d - .45) - (u - c) * par.z * (d - .45); }
+      if (hasDepth > .5) for (int i = 0; i < 2; i++) { d = texture2D(dep, q).r; q = u - par.xy * (d - .45) - (u - c) * par.z * (d - .45); }
       vec3 k = texture2D(img, clamp(q, .001, .999)).rgb;
-      for (int i = 0; i < 4; i++) { vec2 w = (q - lp[i].xy) * vec2(1., 1.7778); float f = exp(-dot(w, w) / max(1e-5, lp[i].z * lp[i].z)); k += lc[i].rgb * f * lp[i].w * (.18 + k * 1.5); }
+      for (int i = 0; i < 4; i++) { if (lp[i].w <= 0.) break; vec2 w = (q - lp[i].xy) * vec2(1., 1.7778); float f = exp(-dot(w, w) / max(1e-5, lp[i].z * lp[i].z)); k += lc[i].rgb * f * lp[i].w * (.18 + k * 1.5); }
       gl_FragColor = vec4(k * dark, 1.); }`));
   g.linkProgram(pr); g.useProgram(pr);
   g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
@@ -70,7 +70,7 @@ const GL = (() => {
   return (to, im, dep, c, par, lights, dark) => { if (cv.width !== to.width) { cv.width = to.width; cv.height = to.height; } g.viewport(0, 0, cv.width, cv.height);
     load(im, 0); if (dep) load(dep, 1); g.uniform1f(un.hasDepth, dep ? 1 : 0); g.uniform4f(un.cam, c[0], c[1], c[2], 0); g.uniform3f(un.par, ...par); g.uniform1f(un.dark, dark);
     const lp = new Float32Array(16), lc = new Float32Array(16); lights.slice(0, 4).forEach((l, i) => { lp.set([l.x, l.y, l.r, l.k], i * 4); lc.set([...l.rgb, 1], i * 4); });
-    g.uniform4fv(un.lp, lp); g.uniform4fv(un.lc, lc); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); to.getContext('2d').drawImage(cv, 0, 0); };
+    g.uniform4fv(un.lp, lp); g.uniform4fv(un.lc, lc); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); const o = to.getContext('2d'); if (to.width < 400) o.filter = 'blur(2.7px)'; o.drawImage(cv, 0, 0); };
 })();
 // camera moves: [zoom from, x, y, zoom to, x, y, parallax x, parallax y, parallax depth-zoom]; the last three make near things travel further than far ones
 const MOVES = { push: [1.03, 0, 0, 1.12, 0, -12, .004, .006, .075], pull: [1.14, 0, -10, 1.04, 0, 0, -.004, -.004, -.07], left: [1.09, 34, 0, 1.09, -34, 0, .036, 0, .012], right: [1.09, -34, 0, 1.09, 34, 0, -.036, 0, .012],
@@ -111,7 +111,7 @@ function bigWords(s) {
   if (pages.length > 1 && pages[pages.length - 1].length < 2) { const l = pages.pop(); pages[pages.length - 1].push(...l); }
   const box = document.createElement('div'); box.className = 'words'; s.el.appendChild(box);
   s.pages = pages.map((pg, n) => { const d = document.createElement('div'); d.className = 'page'; box.appendChild(d); rows = [];
-    for (const w of pg) { const l = rows[rows.length - 1], solo = keyed(w.word); if (l && !l.solo && !solo && l.w.map(x => bare(x.word)).join(' ').length + bare(w.word).length < (bare(w.word).length < 5 ? 16 : 10)) l.w.push(w); else rows.push({ solo, w: [w] }); }
+    for (const w of pg) { const l = rows[rows.length - 1], solo = keyed(w.word); if (l && !l.solo && !solo && l.w.map(x => bare(x.word)).join(' ').length + bare(w.word).length < (bare(w.word).length < 5 ? 19 : 10)) l.w.push(w); else rows.push({ solo, w: [w] }); }
     const cells = []; rows.forEach(r => { const e = document.createElement('div'); e.className = 'row' + (r.solo ? ' key' : ''); d.appendChild(e); r.w.forEach(w => { const b = document.createElement('b'); b.textContent = w.word.replace(/[،.؛,;:«»"]/g, ''); e.appendChild(b); cells.push([b, w.start]); }); r.e = e; });
     return { d, rows, cells, from: pg[0].start - .08, to: pages[n + 1] ? pages[n + 1][0].start - .08 : 1e9 }; });
   s.fit = () => { for (const p of s.pages) { for (const r of p.rows) { let z = r.solo ? 330 : 250; r.e.style.fontSize = z + 'px'; const w = [...r.e.children].reduce((a, b) => a + b.offsetWidth, 0) + 40 * (r.e.children.length - 1); r.e.style.fontSize = Math.min(z, z * 960 / w) + 'px'; }
@@ -134,7 +134,7 @@ function init() {
     s.enter = s.enter || (i ? ENTERS[(SEED + i * 5) % 8] : 'cut');
     const d = document.createElement('section'); d.className = 'scene' + (s.words ? ' big-words' : ''); d.id = 's' + (i + 1); const art = s.html ? `<div class="art">${s.html}</div>` : '';
     d.innerHTML = s.image || s.video ? `<canvas class="photo" width="1080" height="1920"></canvas><div class="veil"></div>${art}`
-      : (s.backdrop ? '<canvas class="back" width="360" height="640"></canvas><div class="tint"></div>' : LOOK.space === 'grid' ? FLOOR : LOOK.space === 'aurora' ? '<div class="aurora"><i></i><i></i><i></i></div>' : '') + (art || '<div class="art"></div>');
+      : (s.backdrop ? '<canvas class="back" width="180" height="320"></canvas><div class="tint"></div>' : LOOK.space === 'grid' ? FLOOR : LOOK.space === 'aurora' ? '<div class="aurora"><i></i><i></i><i></i></div>' : '') + (art || '<div class="art"></div>');
     root.appendChild(d); s.el = d; s.photo = d.querySelector('canvas.photo'); s.back = d.querySelector('canvas.back'); s.art = d.querySelector('.art');
     s.q = sel => d.querySelector(sel); s.qa = sel => [...d.querySelectorAll(sel)]; if (s.words) { s.cap = 'none'; bigWords(s); }
     s.hits = (s.punch || []).map(w => E.word(w, s.start));
@@ -190,6 +190,11 @@ function drawCaption(t) {
       : move === 'soft' ? [u / .3, 10 * (1 - E.out(u / .4)), 1] : [u / .07, 0, E.mix(.72, 1, E.back(u / .2))];
     const el = c.style === 'word' ? box : e; // two words that share a moment move as one
     e.style.opacity = E.clamp(o); el.style.transform = `translateY(${y}px) scale(${z * (c.style === 'word' ? live : 1)})`; });
+  if (c.style === 'build') { // the words already said stay in the middle: each line slides over as it grows
+    const E0 = [...box.children], lines = {}; E0.forEach((e, i) => (lines[e.offsetTop] = lines[e.offsetTop] || []).push([e.offsetLeft, e.offsetLeft + e.offsetWidth, c.words[i].start, e]));
+    for (const l of Object.values(lines)) { let L = 1e9, R = -1e9, x = null; const mid = 504;
+      for (const [a, b, at] of l) { L = Math.min(L, a); R = Math.max(R, b); const to = mid - (L + R) / 2; x = x === null ? to : E.mix(x, to, E.out((t - at + .1) / .26)); }
+      for (const [, , , e] of l) e.style.transform = `translateX(${x}px) ` + e.style.transform; } }
   if (c.style === 'phrase') box.style.opacity = E.clamp((c.to - t) / .12);
 }
 // how a scene comes in (e: 0 -> 1) and what it does to the one that leaves

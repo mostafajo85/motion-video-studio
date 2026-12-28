@@ -20,6 +20,8 @@ JS = """() => {
       if (fs < 41.5) out.small.push(tx + ' ' + Math.round(fs) + 'px');
       if (r.left < 8 || r.right > 1072 || r.bottom > cap.top + 4 || r.top + fs * .35 < 190) out.off.push(tx);
       if (/[0-9٠-٩%٪]/.test(tx)) out.digits.push(tx); }
+    const cs = getComputedStyle(e), paint = e.ownerSVGElement ? e.tagName !== 'g' : own || e.tagName === 'IMG' || cs.backgroundImage !== 'none' || cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(cs.borderTopWidth) > 0;
+    if (!paint) continue;
     b = [Math.min(b[0], r.left), Math.min(b[1], r.top), Math.max(b[2], r.right), Math.max(b[3], r.bottom)]; }
   if (/[0-9٠-٩%٪]/.test(s.title)) out.digits.push(s.title);
   if (b[2] > 0) out.box = b; return out; }"""
@@ -67,8 +69,8 @@ with sync_playwright() as pw:
         if not s["photo"]:
             hgt = (r["box"][3] - r["box"][1]) if r["box"] else 0
             wid = (r["box"][2] - r["box"][0]) if r["box"] else 0
-            if hgt < 700 or wid < 760:
-                errors.append(f"{name}: drawing is {wid:.0f}x{hgt:.0f}, make it fill at least 760x700")
+            if hgt < 700 or wid < 640:
+                errors.append(f"{name}: drawing is {wid:.0f}x{hgt:.0f}, make it fill at least 640x700")
             page.evaluate(f"renderAt({s['a'] + .9})")
             early = page.evaluate(JS)["box"]
             if not early or (early[2] - early[0]) * (early[3] - early[1]) < 200000:

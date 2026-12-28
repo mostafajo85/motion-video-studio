@@ -43,7 +43,8 @@ window.SCENES = [
   { start: W('تالت'), title: '3. تلات أسئلة',
     html: svg(`<g id="p">${box(300, 20, 400, 250, 44)}<path d="M500 65l80 150H420z" fill="none" stroke="${B}" stroke-width="16" stroke-linejoin="round"/><path d="M500 115v45M500 185v4" stroke="${B}" stroke-width="16" stroke-linecap="round"/></g>
       ${[170, 500, 830].map(x => `<path class="ln" pathLength="1" d="M500 280C500 420 ${x} 380 ${x} 510" stroke="${A}" stroke-width="12" fill="none"/>`).join('')}${[830, 500, 170].map(x => `<g class="q">${box(x - 150, 520, 300, 420, 44)}${txt(x, 830, 300, '؟', B)}</g>`).join('')}`),
-    draw(t, s) { E.show(s.q('#p'), E.at(t, .1, .5), { y: -150 }); if (t > .6) E.put(s.q('#p'), 0, 0, 1 + .04 * E.wave(t, 1)); const w = E.word('يقسم') - s.start;
+    draw(t, s) { const w = E.word('يقسم') - s.start, up = E.io(E.at(t, w - .55, .6)), k0 = E.back(E.at(t, .05, .45)); s.q('#p').style.opacity = k0; // big in the middle, then moves up and splits
+      E.put(s.q('#p'), 0, 330 * (1 - up), E.mix(2.2 * k0, 1, up) + .04 * E.wave(t, 1));
       s.qa('.ln').forEach((l, i) => E.draw(l, E.io(E.at(t, w + i * .12, .6)))); s.qa('.q').forEach((g, i) => { const k = E.at(t, w + .55 + i * .3, .5); E.show(g, k, { y: 180 }); if (k >= 1) E.put(g, 0, 16 * E.wave(t, .7, i * 1.6)); }); } },
   { start: W('وكل'), title: 'كل سؤال فيديو',
     html: svg([830, 500, 170].map(x => `<g class="c">${box(x - 152, 130, 304, 640, 46)}<g class="a">${txt(x, 560, 300, '؟', X)}</g><g class="v">${play(x, 430, 130)}<rect x="${x - 100}" y="620" width="200" height="22" rx="11" fill="${A}"/></g></g>`).join('') + `<rect id="u" x="20" y="850" width="960" height="60" rx="30" fill="${A}" style="transform-origin:100% 50%"/>`),

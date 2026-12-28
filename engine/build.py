@@ -1,5 +1,6 @@
 """Builds scene.html. Usage: python3 engine/build.py <project_dir>"""
 import json
+import re
 import sys
 from common import REPO, load, project_dir
 
@@ -8,7 +9,8 @@ eng = REPO / "engine"
 style = load(REPO / "styles" / (load(p / "video.json")["style"] + ".json"))
 colours = {**style["css"], **load(p / "video.json").get("css", {})}
 scenes = (p / "scenes.js").read_text(encoding="utf-8")
-if "Math.random" in scenes or "setTimeout" in scenes or "requestAnimationFrame" in scenes:
+code = re.sub(r"/\*.*?\*/|(?<!:)//[^\n]*", "", scenes, flags=re.S)
+if "Math.random" in code or "setTimeout" in code or "requestAnimationFrame" in code:
     sys.exit("scenes.js must depend on time only: remove Math.random / timers")
 (p / "scene.html").write_text(f"""<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>video</title><style>
 :root {{ {' '.join(f'--{k}: {v};' for k, v in colours.items())} }}

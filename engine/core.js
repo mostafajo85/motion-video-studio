@@ -29,7 +29,9 @@ const E = {
 const A = 'rgb(var(--accent))', B = 'rgb(var(--accent2))', X = 'rgb(var(--text))', PANEL = 'rgba(var(--panel), .92)';
 const svg = inner => `<svg viewBox="0 0 1000 970" width="1000" height="970">${inner}</svg>`;
 const txt = (x, y, size, t, fill = X, extra = '') => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" style="fill:${fill}" ${extra}>${t}</text>`;
-const box = (x, y, w, h, r = 28, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${PANEL}" stroke="${B}" stroke-width="4" ${extra}/>`;
+// extra may override fill, stroke or stroke-width: box(0, 0, 400, 120, 60, `fill="${B}"`)
+const box = (x, y, w, h, r = 28, extra = '') => { const d = (k, v) => new RegExp(`(^|\\s)${k}=`).test(extra) ? '' : ` ${k}="${v}"`;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"${d('fill', PANEL)}${d('stroke', B)}${d('stroke-width', 4)} ${extra}/>`; };
 const play = (x, y, s, fill = B) => `<path d="M${x - s * .4} ${y - s * .55}L${x + s * .6} ${y}L${x - s * .4} ${y + s * .55}Z" fill="${fill}" stroke="${fill}" stroke-width="${s * .16}" stroke-linejoin="round"/>`;
 const $ = id => document.getElementById(id);
 const FLOOR = (() => { let s = ''; for (let i = -9; i <= 9; i++)

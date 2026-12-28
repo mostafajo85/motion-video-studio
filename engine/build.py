@@ -89,7 +89,7 @@ beat = load(p / "assets" / "music.json") if (p / "assets" / "music.json").exists
 :root {{ {' '.join(f'--{k}: {v};' for k, v in colours.items())} }}
 {(eng / 'core.css').read_text(encoding='utf-8')}</style></head><body><div id="pics" style="display:none">{"".join(tags)}</div><div id="stage"><div id="scenes"></div><svg id="dust"></svg><canvas id="air" width="540" height="960"></canvas>
 <div id="ring"></div><div id="vig"></div><div id="leak"></div><div id="flash"></div><canvas id="grain" width="270" height="480"></canvas><div id="black"></div>
-<div id="bar"><i></i></div><div id="title"><b></b><i></i></div><div id="cap"><div></div></div><div id="cover"><div></div></div></div>
+<div id="bar"><i></i></div><div id="title"><b></b><i></i></div><div id="cap"><div></div></div><div id="cover"><img><div></div></div></div>
 <script>const T = {json.dumps(load(p / 'timings.json'), ensure_ascii=False)}, DROP = {json.dumps(drop_time(p))}, CAP = {json.dumps(cap, ensure_ascii=False)}, LOOK = {json.dumps(look)}, SEED = {seed}, IMAGES = {json.dumps(ids)}, CLIPSET = {json.dumps(clips)}, BEAT = {json.dumps(beat)};
 {(eng / 'core.js').read_text(encoding='utf-8')}
 {scenes}

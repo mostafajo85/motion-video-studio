@@ -7,6 +7,7 @@ import os
 import time
 from playwright.sync_api import sync_playwright
 from common import FPS, H, W, launch, load, project_dir
+from thumbs import draw
 
 
 def work(a):
@@ -46,16 +47,5 @@ if __name__ == "__main__":
             for i, _ in enumerate(pool.imap_unordered(work, [(p, x) for x in parts]), 1):
                 print(f"part {i}/{len(parts)}  {time.time() - t0:.0f}s", flush=True)
     missing = [f for f in range(total) if not (p / "frames" / f"{f:05d}.jpg").exists()]
-    v = load(p / "video.json").get("cover")
-    if v:
-        with sync_playwright() as pw:
-            br = launch(pw)
-            page = br.new_page(viewport={"width": W, "height": H})
-            page.goto((p / "scene.html").as_uri(), wait_until="load")
-            page.evaluate("READY")
-            page.evaluate("document.fonts.load('900 60px TitleFont', 'سلام')")
-            page.evaluate("([t, x]) => renderCover(t, x)", [v["t"], v["text"]])
-            page.screenshot(path=str(p / "cover.jpg"), type="jpeg", quality=93)
-            br.close()
-        print("cover:", p / "cover.jpg")
+    draw(p)
     print("done" if not missing else f"MISSING {len(missing)} frames, run again")

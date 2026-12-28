@@ -43,14 +43,14 @@ for key, (field, limit, most) in LIMITS.items():
 if not seo.get("pinned_comment"):
     bad.append("pinned_comment is missing")
 out += [f"\n{'=' * 14} تعليق مثبت {'=' * 14}", seo.get("pinned_comment", ""), f"\n{'=' * 14} إفصاح الذكاء الاصطناعي {'=' * 14}", seo.get("disclosure") or "راجع إعداد الإفصاح في كل منصة قبل النشر."]
-for f in (video, p / "cover.jpg", p / "info.md"):
+for f in (video, p / "thumbnail.jpg", p / "thumbnail-tiktok.jpg", p / "info.md"):
     if not f.exists():
         bad.append(f"file missing: {f.name}")
 if bad:
     sys.exit("\n".join("ERROR " + b for b in bad))
 d = p / "out" / name
 d.mkdir(parents=True, exist_ok=True)
-for f, to in ((video, "video.mp4"), (p / "cover.jpg", "cover.jpg"), (p / "info.md", "info.md")):
+for f, to in ((video, "video.mp4"), (p / "thumbnail.jpg", "thumbnail.jpg"), (p / "thumbnail-tiktok.jpg", "thumbnail-tiktok.jpg"), (p / "info.md", "info.md")):
     shutil.copy(f, d / to)
 (d / "seo.txt").write_text("\n".join(out).strip() + "\n", encoding="utf-8")
 print("ready:", d)

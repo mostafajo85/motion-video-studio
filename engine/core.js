@@ -250,6 +250,9 @@ window.renderAt = t => {
   drawCaption(t);
   if (wait.length) return Promise.all(wait).then(() => { for (const [k, im] of Object.entries(CLIPS)) if (im.done && Object.keys(CLIPS).length > 12) { delete CLIPS[k]; break; } return 0; });
 };
-// the cover picture: one moment without captions, with a short line across it
-window.renderCover = async (t, text) => { await window.renderAt(t); $('cap').style.visibility = 'hidden'; $('title').style.opacity = 0; $('bar').style.opacity = 0; const c = $('cover'); c.style.display = 'flex'; const e = c.firstElementChild; e.innerHTML = '';
-  text.split('|').forEach((l, i) => { const d = document.createElement('div'); d.textContent = l.trim(); if (i % 2) d.className = 'key'; e.appendChild(d); let z = 230; for (; z > 80; z -= 6) { d.style.fontSize = z + 'px'; if (d.scrollWidth <= 980) break; } }); };
+// a thumbnail: a picture of its own or one moment of the video, with a short line across it
+window.renderCover = async o => { await window.renderAt(o.t || 0); for (const id of ['cap', 'title', 'bar', 'dust', 'grain']) $(id).style.visibility = 'hidden';
+  const c = $('cover'), e = c.lastElementChild, im = c.firstElementChild; c.style.display = 'block'; e.innerHTML = ''; e.style.width = o.wide + 'px'; e.style.bottom = 1920 - o.bottom + 'px';
+  if (o.image) { im.src = 'assets/images/' + o.image; await im.decode(); im.style.display = 'block'; } else $('scenes').style.filter = 'contrast(1.08) saturate(1.18) brightness(1.08)';
+  let size = 1e9; o.text.split('|').map(l => l.trim()).filter(Boolean).forEach((l, i) => { const d = document.createElement('div'); d.textContent = l; if (i % 2) d.className = 'key'; e.appendChild(d); let z = o.big; for (; z > 60; z -= 4) { d.style.fontSize = z + 'px'; if (d.scrollWidth <= o.wide) break; } size = Math.min(size, z); });
+  return { top: e.getBoundingClientRect().top, size }; };

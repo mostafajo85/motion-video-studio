@@ -50,11 +50,57 @@ function init() {
     root.appendChild(d); s.el = d; s.photo = d.querySelector('img.photo'); s.art = d.querySelector('.art');
     s.q = sel => d.querySelector(sel); s.qa = sel => [...d.querySelectorAll(sel)];
   });
+  planCaptions();
   for (let i = 0; i < 34; i++) { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
     c.setAttribute('r', 2 + i % 5); c.setAttribute('fill', `rgb(var(--accent${i % 3 ? '' : '2'}))`); c.setAttribute('opacity', .18 + (i % 4) * .13);
     $('dust').appendChild(c); DUST.push([c, (i * 397) % 1080, (i * 811) % 1920, 18 + (i % 7) * 9, i]); }
 }
+// Captions. CAP comes from video.json "captions"; a scene may override the style with cap: 'word' | 'build' | 'phrase' | 'karaoke' | 'none'.
+const CAPS = [], CAP_SIZE = { word: 160, build: 98, phrase: 74 };
+const bare = w => w.replace(/[،.؟!:؛,?;«»"]/g, ''), keyed = w => (CAP.keys || []).some(k => bare(k) === bare(w));
+function planCaptions() {
+  const styleAt = t => { let s = SCENES[0]; for (const q of SCENES) if (t >= q.start - .12) s = q;
+    return s.cap || (CAP.hook && DROP !== null && t < DROP - .05 ? CAP.hook : CAP.style); };
+  for (const c of T.captions) {
+    let words = [], style = null;
+    const flush = () => { if (words.length) CAPS.push({ style, words, start: words[0].start, end: words[words.length - 1].end }); words = []; };
+    c.words.forEach((w, i) => {
+      const st = styleAt(w.start); if (st !== style) { flush(); style = st; }
+      words.push(w); if (st !== 'word') return;
+      // one word at a time; a tiny or very quick word rides with its neighbour so it can be read
+      const nx = c.words[i + 1], tiny = bare(w.word).length <= 3 || w.end - w.start < .22;
+      if (!(nx && tiny && words.length < 2 && !keyed(w.word) && !/[،.؟!:؛,?;]$/.test(w.word) && (bare(w.word) + bare(nx.word)).length <= 11)) flush();
+    });
+    flush();
+  }
+  CAPS.forEach((c, i) => { c.from = c.start - .06; c.to = Math.min(c.end + .35, i + 1 < CAPS.length ? CAPS[i + 1].start - .06 : 1e9); });
+}
 let capNow = -1;
+function drawCaption(t) {
+  const wrap = $('cap'), box = wrap.firstElementChild, ci = CAPS.findIndex(c => t >= c.from && t < c.to);
+  const c = CAPS[ci]; box.style.opacity = !c || c.style === 'none' ? 0 : 1; if (!c || c.style === 'none') return;
+  if (ci !== capNow) {
+    capNow = ci; wrap.className = c.style + (CAP.font === 'title' && c.style !== 'karaoke' ? ' titlefont' : ''); box.innerHTML = '';
+    c.words.forEach(w => { const e = document.createElement('span'); e.textContent = c.style === 'karaoke' ? w.word : w.word.replace(/[،.؛,;:«»"]/g, ''); box.appendChild(e); });
+    if (c.style !== 'karaoke') { // as big as it can be: one line for word, two for the others
+      let size = (CAP_SIZE[c.style]) * E.clamp(CAP.scale || 1, .7, 1) * (CAP.font === 'title' ? .82 : 1); const spans = [...box.children], lines = c.style === 'word' ? 1 : 2;
+      for (; size > 60; size -= 4) { spans.forEach(e => e.style.fontSize = size + 'px');
+        if (Math.max(...spans.map(e => e.offsetWidth)) <= 1000 && new Set(spans.map(e => e.offsetTop)).size <= lines) break; } }
+  }
+  if (c.style === 'karaoke') {
+    c.words.forEach((w, i) => { const next = c.words[i + 1]; box.children[i].className = t >= w.start - .03 ? (next && t >= next.start - .03 ? 'done' : 'on') : ''; });
+    box.style.transform = `translateY(${14 * (1 - E.out(E.at(t, c.from, .16)))}px)`; return;
+  }
+  box.style.transform = 'none';
+  const move = CAP.move || (c.style === 'phrase' ? 'soft' : 'pop');
+  c.words.forEach((w, i) => { const e = box.children[i], from = c.style === 'build' ? w.start - .05 : c.from, u = t - from;
+    e.className = keyed(w.word) ? 'key' : ''; const live = 1 + .035 * E.clamp(u / 1.2); // never frozen while it stays
+    const [o, y, z] = move === 'rise' ? [u / .14, 46 * (1 - E.out(u / .24)), 1] : move === 'slam' ? [u / .06, 0, 1 + .55 * (1 - E.out(u / .15))]
+      : move === 'soft' ? [u / .3, 10 * (1 - E.out(u / .4)), 1] : [u / .07, 0, E.mix(.72, 1, E.back(u / .2))];
+    const el = c.style === 'word' ? box : e; // two words that share a moment move as one
+    e.style.opacity = E.clamp(o); el.style.transform = `translateY(${y}px) scale(${z * (c.style === 'word' ? live : 1)})`; });
+  if (c.style === 'phrase') box.style.opacity = E.clamp((c.to - t) / .12);
+}
 window.renderAt = t => {
   t = E.clamp(t, 0, T.duration);
   $('bar').firstElementChild.style.width = 100 * t / T.duration + '%';
@@ -83,10 +129,5 @@ window.renderAt = t => {
   $('sweep').style.opacity = sweep; $('sweep').style.transform = `translateX(${E.mix(900, -900, E.at(t, now.start, .36))}px)`;
   const b = $('title').children, st = E.out(E.at(t, now.start, .36)); b[0].textContent = now.title; b[0].style.opacity = now === SCENES[0] ? 1 : st;
   b[0].style.transform = `translateY(${now === SCENES[0] ? 0 : -20 * (1 - st)}px)`; b[1].style.width = 340 * st + 'px';
-  const ci = T.captions.findIndex((c, i) => t >= c.start - .08 && t < Math.min(c.end + .3, i + 1 < T.captions.length ? T.captions[i + 1].start - .08 : 1e9));
-  const box = $('cap').firstElementChild; box.style.opacity = ci < 0 ? 0 : 1; if (ci < 0) return;
-  const c = T.captions[ci];
-  if (ci !== capNow) { capNow = ci; box.innerHTML = ''; c.words.forEach(w => { const e = document.createElement('span'); e.textContent = w.word; box.appendChild(e); }); }
-  c.words.forEach((w, i) => { const next = c.words[i + 1]; box.children[i].className = t >= w.start - .03 ? (next && t >= next.start - .03 ? 'done' : 'on') : ''; });
-  box.style.transform = `translateY(${14 * (1 - E.out(E.at(t, c.start - .08, .16)))}px)`;
+  drawCaption(t);
 };

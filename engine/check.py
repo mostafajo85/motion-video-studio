@@ -30,7 +30,7 @@ JS = r"""() => {
     b = [Math.min(b[0], r.left), Math.min(b[1], r.top), Math.max(b[2], r.right), Math.max(b[3], r.bottom)]; }
   // a label that is only partly on top of a shape, or partly under it
   for (const w of words) { if (w.textContent.trim().length < 3) continue; const r = w.getBoundingClientRect(), pts = [];
-    for (let i = 1; i < 8; i++) pts.push([r.left + r.width * i / 8, r.top + r.height * .5]);
+    for (let i = 1; i < 8; i++) for (const j of [.38, .5, .64]) pts.push([r.left + r.width * i / 8, r.top + r.height * j]);
     const hit = (e, [x, y]) => { const m = e.getScreenCTM(); return Math.abs(m.a * m.d - m.b * m.c) > 1e-6 && e.isPointInFill(new DOMPoint(x, y).matrixTransform(m.inverse())); };
     const before = solid.filter(e => e.compareDocumentPosition(w) & 4), after = solid.filter(e => w.compareDocumentPosition(e) & 4);
     const under = new Set(pts.map(q => { const e = before.filter(z => hit(z, q)).pop(); return e ? getComputedStyle(e).fill : ''; }));

@@ -113,6 +113,26 @@ def digest(wav):
     return hashlib.sha256(wav.read_bytes()).hexdigest()
 
 
+def tighten(wav, level, longest=1.0, keep=.75):
+    """Performance tags can leave pauses of 2 seconds or more. Shortens only silence, never words."""
+    with wave.open(str(wav), "rb") as r:
+        q, raw = r.getparams(), r.readframes(r.getnframes())
+    size, dur = q.sampwidth * q.nchannels, q.nframes / q.framerate
+    segs = speech_segments(wav, dur, level)
+    out, pos = [], 0.0
+    for (_, a), (b, _) in zip(segs, segs[1:]):
+        if b - a > longest:
+            out.append(raw[int(pos * q.framerate) * size:int((a + keep * .5) * q.framerate) * size])
+            pos = b - keep * .5
+    if not out:
+        return
+    out.append(raw[int(pos * q.framerate) * size:])
+    with wave.open(str(wav), "wb") as w:
+        w.setparams(q)
+        w.writeframes(b"".join(out))
+    print(f"shortened {len(out) - 1} long pauses")
+
+
 def breathe(p, wav):
     """Widens the pause after the hook. The untouched recording stays in voice-original.wav."""
     ws = load(p / "timings.json")["words"]
@@ -143,12 +163,13 @@ def main(first=True):
             shutil.copy(keep, wav)  # a second run starts again from the untouched recording
         else:
             shutil.copy(wav, keep)
+        tighten(wav, float(loudness(wav)["input_i"]))
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                                 str(wav)], capture_output=True, text=True, check=True).stdout)
     words = (p / "script.txt").read_text(encoding="utf-8").split()
     ws = align(words, speech_segments(wav, dur, float(loudness(wav)["input_i"])))
     caps = captions(ws)
-    (p / "timings.json").write_text(json.dumps({"duration": round(dur, 3), "words": ws, "captions": caps, "breath": "" if first else digest(wav)},
+    (p / "timings.json").write_text(json.dumps({"duration": round(dur, 3), "words": ws, "captions": caps, "breath": digest(wav)},
                                                ensure_ascii=False, indent=1), encoding="utf-8")
     if first and (p / "video.json").exists() and breathe(p, wav):
         return main(first=False)

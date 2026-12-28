@@ -27,6 +27,7 @@ def run(cmd):
 inputs = ["-i", str(voice)]
 gain = -16 - float(loudness(voice)["input_i"])
 f = [f"[0:a]aresample=48000,aformat=channel_layouts=stereo,highpass=f=75,volume={gain:.2f}dB,"
+     f"dynaudnorm=f=300:g=11:p=0.6:m=2.8:t=0.02,"  # lifts whispered lines so they are not lost on a phone
      f"acompressor=threshold=-20dB:ratio=2.5:attack=12:release=180:makeup=1.5dB,apad,atrim=0:{dur}[v]"]
 labels, n = ["[v]"], 1
 if music.exists():

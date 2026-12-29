@@ -5,7 +5,7 @@ import re
 import sys
 from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import sync_playwright
-from common import H, W, drop_time, launch, load, project_dir
+from common import H, W, drop_time, hook_sound, launch, load, project_dir
 
 JS = r"""() => {
   const out = {small: [], off: [], crossed: [], digits: [], texts: [], high: false, box: null, tw: document.querySelector('#title b').scrollWidth - document.querySelector('#title b').clientWidth};
@@ -83,6 +83,8 @@ with sync_playwright() as pw:
     if abs(scenes[0]["a"]) > 0.001:
         errors.append("the first scene must start at 0")
     drop = drop_time(p)
+    if drop is not None and not load(p / "video.json").get("hookSound"):
+        notes.append(f'no "hookSound" in video.json: using "{hook_sound(p)}". Choose one that fits, different from the last 3 videos')
     if drop is None:
         notes.append("no drop after the hook")
     elif not any(abs(s["a"] - drop) < .02 for s in scenes):
@@ -151,8 +153,19 @@ with sync_playwright() as pw:
         page.evaluate(f"renderAt({t})")
         strip.append(Image.open(io.BytesIO(page.screenshot(type="jpeg", quality=80))).convert("RGB").resize((189, 336)))
         t += 1
-    if scenes[-1]["b"] - scenes[-1]["a"] < 1.5:
+    last, cta = scenes[-1], load(p / "video.json").get("cta")
+    if last["b"] - last["a"] < 1.5:
         notes.append("last scene is very short")
+    if cta is None:
+        errors.append('no call to action: add "cta" to video.json with the words shown at the end, and say them in the script')
+    elif cta:
+        page.evaluate(f"renderAt({last['a'] + (last['b'] - last['a']) * .82})")
+        shown = page.evaluate("[...SCENES[SCENES.length - 1].el.querySelectorAll('text, div, b, span, p')].map(e => e.textContent).join(' ')")
+        plain = lambda x: set(re.findall(r"\w+", re.sub(r"[\u064B-\u0652]", "", x)))
+        if plain(cta) - plain(shown):
+            errors.append(f"the call to action is not written in the last scene, missing: {sorted(plain(cta) - plain(shown))}")
+        if last["b"] - last["a"] < 3:
+            errors.append(f"the call to action is on screen for {last['b'] - last['a']:.1f}s, give it 3 seconds or more")
     br.close()
 v, code = load(p / "video.json"), (p / "scenes.js").read_text(encoding="utf-8")
 hints = []

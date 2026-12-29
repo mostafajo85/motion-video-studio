@@ -2,6 +2,7 @@ import json
 import re
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 from browser import launch  # noqa: F401
 
@@ -42,3 +43,26 @@ def drop_time(p):
         if a["word"][-1] in ".؟!?":
             return round(b["start"] - .12, 3)
     return None
+
+
+# The sound that takes the viewer out of the hook: rising file, opening hit, and how loud each one is
+HOOK_SOUNDS = {
+    "cinema": ("riser.wav", "drop.wav", 7, 8),
+    "heart": ("heart-up.wav", "heart-hit.wav", 7, 4),
+    "bell": ("bell-up.wav", "bell-hit.wav", 7, 6),
+    "clock": ("clock-up.wav", "clock-hit.wav", 10, 7),
+    "power": ("power-up.wav", "power-hit.wav", 0, 9),
+    "drums": ("drums-up.wav", "drums-hit.wav", 6, 6),
+    "air": ("air-up.wav", "air-hit.wav", 4, 3),
+}
+
+
+def hook_sound(p):
+    """video.json "hookSound": a name from HOOK_SOUNDS. Left out, it is picked from the script, so videos do not all share one."""
+    name = load(p / "video.json").get("hookSound")
+    if name is None:
+        words = " ".join(w["word"] for w in load(p / "timings.json")["words"])
+        name = sorted(HOOK_SOUNDS)[zlib.crc32(words.encode()) % len(HOOK_SOUNDS)]
+    if name not in HOOK_SOUNDS:
+        sys.exit(f"hookSound must be one of {', '.join(HOOK_SOUNDS)}")
+    return name

@@ -28,6 +28,8 @@ JS = r"""() => {
     if (!paint) continue;
     if (!own && r.top < 184 && alpha(e) > .25) out.high = true;
     b = [Math.min(b[0], r.left), Math.min(b[1], r.top), Math.max(b[2], r.right), Math.max(b[3], r.bottom)]; }
+  if (s.pages) for (const e of s.el.querySelectorAll('.row b')) { const r = e.getBoundingClientRect(); // big words need air at both sides
+    if (e.closest('.page').style.visibility !== 'hidden' && new DOMMatrix(getComputedStyle(e).transform).a < 1.02 && (r.left < 50 || r.right > 1030)) out.off.push(e.textContent); }
   // a label that is only partly on top of a shape, or partly under it
   for (const w of words) { if (w.textContent.trim().length < 3) continue; const r = w.getBoundingClientRect(), pts = [];
     for (let i = 1; i < 8; i++) for (const j of [.38, .5, .64]) pts.push([r.left + r.width * i / 8, r.top + r.height * j]);

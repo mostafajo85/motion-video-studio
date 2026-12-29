@@ -50,10 +50,14 @@ https://github.com/mostafajo85/motion-video-studio
 
 المجال: اكتب مجالك هنا
 الصوت: راجل أو ست، واللهجة
+مدة الفيديو: 60 ثانية
+عدد الفيديوهات في اليوم: 1
 فولدر درايف: اكتب اسم الفولدر هنا
 ```
 
 <div dir="rtl">
+
+كل تشغيل بيعمل فيديو واحد. عايز اتنين في اليوم؟ اكتب العدد 2، وضيف ميعادين بعيد عن بعض، زي 10 الصبح و6 بالليل، عشان حصة الصور تلحق ترجع.
 
 وصّل جوجل درايف بالوكيل الأول. لو الفولدر مش موجود، الوكيل بينشئه أول مرة بنفس الاسم. وبعدها ما تغيّرش اسمه، وما تمسحش `daily-log.md` اللي جواه، لأنه ذاكرة القناة.
 
@@ -69,6 +73,7 @@ https://github.com/mostafajo85/motion-video-studio
 | Secret value | `1` |
 | Allowed hosts | `github.com, pypi.org, files.pythonhosted.org, cdn.playwright.dev` |
 | Auth format | Custom header (مش Bearer)، واسمه `X-Allow-Host` |
+| Placeholder env var | `X_ALLOW_HOST` |
 
 ده secret لوحده. **ما تضيفش المواقع دي على secret مفتاح Gemini**، عشان مفتاحك ما يتبعتش ليها.
 

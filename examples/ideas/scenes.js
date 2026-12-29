@@ -68,4 +68,8 @@ window.SCENES = [
   { start: W('قبل', 51), title: 'قبل ما تصور',
     html: svg(`${box(90, 340, 820, 560, 44)}<g id="top"><rect x="90" y="190" width="820" height="130" rx="26" fill="${B}"/>${[0, 1, 2, 3].map(i => `<path d="M${150 + i * 200} 320l80-130h90l-80 130z" fill="rgb(var(--bg))"/>`).join('')}</g><path id="ok" pathLength="1" d="M330 630l120 130 230-270" fill="none" stroke="${B}" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>`),
     draw(t, s) { E.spin(s.q('#top'), 16 * (1 - E.back(E.at(t, .1, .4))) + 1.5 * E.wave(t, .8), 110, 320); E.draw(s.q('#ok'), E.io(E.at(t, .35, .6))); } },
+  // the last scene: one request, said and written, on screen for 3 to 5 seconds
+  { start: W('إنت'), title: 'دورك', cap: 'none',
+    html: svg(`${box(20, 60, 960, 760, 60)}<g id="q">${txt(500, 330, 110, 'بتقف عند')}${txt(500, 480, 110, 'أنهي خطوة؟')}</g><g id="c"><rect x="110" y="590" width="780" height="150" rx="75" fill="${A}"/>${txt(500, 688, 62, 'اكتب لي في الكومنتات')}</g>`),
+    draw(t, s) { E.show(s.q('#q'), E.at(t, .05, .4), { s: .8 }); E.show(s.q('#c'), E.at(t, .5, .4), { y: 60 }); if (t > 1) E.put(s.q('#c'), 0, 8 * E.wave(t, 1), 1 + .03 * E.wave(t, 1)); } },
 ];

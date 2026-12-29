@@ -1,4 +1,4 @@
-{"style":"Luxury","drop":5.96,"look":{"title":"tag","bar":"none","drop":"shock","space":"aurora"},
+{"style":"Luxury","drop":5.96,"hookSound":"power","cta":"إيه أول خطوة هتعملها؟ اكتبها لي في الكومنتات","look":{"title":"tag","bar":"none","drop":"shock","space":"aurora"},
 "css":{"bg":"12, 26, 29","bg2":"22, 52, 56","panel":"20, 44, 48","accent":"242, 148, 56","accent2":"122, 224, 184","text":"246, 244, 236","capbg":"10, 21, 24","captext":"246, 244, 236","on1":"242, 148, 56","on2":"252, 198, 102","oncolor":"12, 26, 29","capkey":"252, 178, 80"},
 "captions":{"style":"word","move":"pop","keys":["الحماس","تتحمّس","بتقل","متحمسين","الحركة","بتولّد","الجمود","أسهل","الشرارة"]},
 "cover":{"t": 2.4, "text": "مستني | تتحمّس؟"},"sfx":[]}

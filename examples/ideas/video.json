@@ -1,6 +1,8 @@
 {
   "style": "Tech",
   "captions": { "style": "build", "hook": "word", "move": "pop" },
+  "hookSound": "power",
+  "cta": "بتقف عند أنهي خطوة؟ اكتب لي في الكومنتات",
   "sfx": [
     {"file": "whoosh-cinematic.wav", "t": 0.05},
     {"file": "typing.wav", "t": 3.3},

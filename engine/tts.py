@@ -23,7 +23,9 @@ DEFAULT_STYLE = ("Speak in natural, simple Egyptian Arabic with a warm, friendly
 # and only short sounds stay inside the text, in angle brackets. The scripts keep one spelling, [like this], for every voice tool.
 SOUNDS = {"sigh": "sigh", "sighs": "sigh", "laugh": "laugh", "chuckle": "chuckle", "chuckles": "chuckle", "giggle": "giggle", "gasp": "gasp",
           "breath": "breath", "exhales": "exhales", "cough": "cough", "short pause": "short pause", "long pause": "long pause"}
-ACTING = {"whispers": "whispering softly, close to the microphone", "laughs": "amused, laughing while speaking"}
+ACTING = {"laughs": "amused, laughing while speaking"}
+# A whisper loses against words like "confident" or "steady" in the same note, so it gets a note of its own.
+ALONE = {"whispers": "Whisper the whole line: breathy, very quiet, no full voice at all, as if telling a secret close to the microphone."}
 
 
 class Blocked(RuntimeError):
@@ -54,7 +56,8 @@ def pieces(text, style):
             mood, words = ACTING.get(tag, tag), ""
     if words.strip():
         out.append((mood, " ".join(words.split())))
-    return [{"text": t, "speechMetadata": {"style": f"{style} This part: {m}." if m else style}} for m, t in out]
+    note = lambda m: f"{ALONE[m]} {re.split(r' with ', short_style(style))[0].rstrip('.')}." if m in ALONE else f"{style} This part: {m}." if m else style
+    return [{"text": t, "speechMetadata": {"style": note(m)}} for m, t in out]
 
 
 def body(text, voice, style):

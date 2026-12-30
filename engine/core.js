@@ -112,7 +112,7 @@ function bigWords(s) {
   const box = document.createElement('div'); box.className = 'words'; s.el.appendChild(box);
   s.pages = pages.map((pg, n) => { const d = document.createElement('div'); d.className = 'page'; box.appendChild(d); rows = [];
     for (const w of pg) { const l = rows[rows.length - 1], solo = keyed(w.word); if (l && !l.solo && !solo && l.w.map(x => bare(x.word)).join(' ').length + bare(w.word).length < (bare(w.word).length < 5 ? 19 : 10)) l.w.push(w); else rows.push({ solo, w: [w] }); }
-    const cells = []; rows.forEach(r => { const e = document.createElement('div'); e.className = 'row' + (r.solo ? ' key' : ''); d.appendChild(e); r.w.forEach(w => { const b = document.createElement('b'); b.textContent = w.word.replace(/[،.؛,;:«»"]/g, ''); e.appendChild(b); cells.push([b, w.start]); }); r.e = e; });
+    const cells = []; rows.forEach(r => { const e = document.createElement('div'); e.className = 'row' + (r.solo ? ' key' : ''); d.appendChild(e); r.w.forEach(w => { const b = document.createElement('b'); b.textContent = shown(w.word); e.appendChild(b); cells.push([b, w.start]); }); r.e = e; });
     return { d, rows, cells, from: pg[0].start - .08, to: pages[n + 1] ? pages[n + 1][0].start - .08 : 1e9 }; });
   s.fit = () => { for (const p of s.pages) { for (const r of p.rows) { let z = r.solo ? 330 : 250; r.e.style.fontSize = z + 'px'; const w = [...r.e.children].reduce((a, b) => a + b.offsetWidth, 0), room = 900 - 40 * (r.e.children.length - 1); r.e.style.fontSize = Math.min(z, z * room / w) + 'px'; } // 900: the page still grows by 5%
     const h = p.d.scrollHeight; if (h > 1260) for (const r of p.rows) r.e.style.fontSize = parseFloat(r.e.style.fontSize) * 1260 / h + 'px'; } s.fit = null; };
@@ -148,6 +148,7 @@ function init() {
 const ready = src => { const im = CLIPS[src] || (CLIPS[src] = new Image()); if (!im.src) { im.src = src; im.ok = im.decode(); } return im; };
 // Captions. CAP comes from video.json "captions"; a scene may override the style with cap: 'word' | 'build' | 'phrase' | 'karaoke' | 'none'.
 const CAPS = [], CAP_SIZE = { word: 160, build: 98, phrase: 74 };
+const shown = w => w.replace(/(?<![\d٠-٩])[،.,:]|[،.,:](?![\d٠-٩])|[؛;«»"]/g, ''); // the point in 20.5 stays
 const bare = w => w.replace(/[،.؟!:؛,?;«»"]/g, ''), keyed = w => (CAP.keys || []).some(k => bare(k) === bare(w));
 function planCaptions() {
   const styleAt = t => { let s = SCENES[0]; for (const q of SCENES) if (t >= q.start - .12) s = q;
@@ -172,7 +173,7 @@ function drawCaption(t) {
   const c = CAPS[ci]; box.style.opacity = !c || c.style === 'none' ? 0 : 1; if (!c || c.style === 'none') return;
   if (ci !== capNow) {
     capNow = ci; wrap.className = c.style + (CAP.font === 'title' && c.style !== 'karaoke' ? ' titlefont' : ''); box.innerHTML = '';
-    c.words.forEach(w => { const e = document.createElement('span'); e.textContent = c.style === 'karaoke' ? w.word : w.word.replace(/[،.؛,;:«»"]/g, ''); box.appendChild(e); });
+    c.words.forEach(w => { const e = document.createElement('span'); e.textContent = c.style === 'karaoke' ? w.word : shown(w.word); box.appendChild(e); });
     if (c.style !== 'karaoke') { // as big as it can be: one line for word, two for the others
       let size = (CAP_SIZE[c.style]) * E.clamp(CAP.scale || 1, .7, 1) * (CAP.font === 'title' ? .82 : 1); const spans = [...box.children], lines = c.style === 'word' ? 1 : 2;
       for (; size > 60; size -= 4) { spans.forEach(e => e.style.fontSize = size + 'px');
